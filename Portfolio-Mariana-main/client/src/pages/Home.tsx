@@ -26,6 +26,7 @@ const nav = [
   ["projetos", "Sites"],
   ["administracao", "Administração"],
   ["experiencia", "Experiência"],
+  ["documentos", "Documentos"],
   ["contato", "Contato"],
 ];
 
@@ -169,23 +170,48 @@ const socials = [
 
 const CV_NAME = "Curriculo-Mariana-Cardoso.pdf";
 
+// Para acrescentar um certificado: coloque o PDF e uma prévia em client/public/documentos e adicione um item aqui.
+const documents = [
+  {
+    kind: "Certificado",
+    title: "Técnico em Informática",
+    detail: "IFAM · Diploma · 2025",
+    file: "documentos/diploma-tecnico-informatica-ifam.pdf",
+    name: "Diploma-Tecnico-Informatica-IFAM-Mariana-Cardoso.pdf",
+    preview: "documentos/diploma-preview.webp",
+    alt: "Diploma de Técnica em Informática do IFAM em nome de Mariana Cardoso de Azevedo",
+    action: "Baixar certificado",
+  },
+  {
+    kind: "Carta de apresentação",
+    title: "Quem eu sou e o que me move",
+    detail: "“A tecnologia e a administração não são caminhos separados.”",
+    file: "documentos/carta-de-apresentacao-mariana-cardoso.pdf",
+    name: "Carta-de-Apresentacao-Mariana-Cardoso.pdf",
+    preview: "documentos/carta-preview.webp",
+    alt: "Primeira página da carta de apresentação de Mariana Cardoso de Azevedo",
+    action: "Baixar carta",
+  },
+];
+
 // Dentro do Claude o navegador bloqueia downloads diretos; lá usamos o recurso de download do Claude.
 // No site publicado (Vercel) window.claude não existe e o link funciona normalmente.
-async function downloadCV(e: React.MouseEvent) {
+const download = (url: string, filename: string) => async (e: React.MouseEvent) => {
   const claude = (window as unknown as { claude?: { use: (n: string) => Promise<any> } }).claude;
   if (!claude) return;
   e.preventDefault();
   const downloads = await claude.use("downloads");
-  const blob = await fetch(CV).then((r) => r.blob());
+  const blob = await fetch(url).then((r) => r.blob());
   if (downloads) {
-    await downloads.save({ filename: CV_NAME, data: blob }).catch(() => {});
+    await downloads.save({ filename, data: blob }).catch(() => {});
     return;
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = CV_NAME;
+  a.download = filename;
   a.click();
-}
+};
+const downloadCV = download(CV, CV_NAME);
 
 const delay = (ms: number) => ({ animationDelay: `${ms}ms` });
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
@@ -821,6 +847,44 @@ export default function Home() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      {/* DOCUMENTOS */}
+      <section id="documentos" className="py-24 md:py-32">
+        <div className="container grid gap-12 lg:grid-cols-[300px_1fr] lg:gap-24">
+          <SectionHead n="" title="Documentos" />
+          <div className="grid gap-8 md:grid-cols-2">
+            {documents.map((d, i) => (
+              <article
+                key={d.file}
+                className="reveal group flex flex-col overflow-hidden rounded-[18px] border border-foreground/10 bg-card transition-[transform,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-25px_rgba(23,23,25,0.3)]"
+                style={vars({ "--d": `${i * 100}ms` })}
+              >
+                <div className="relative flex h-64 items-end justify-center overflow-hidden bg-[#eef1fa] px-8 pt-8">
+                  <img
+                    src={d.preview}
+                    alt={d.alt}
+                    loading="lazy"
+                    className="max-h-full w-auto max-w-full rounded-t-md object-contain object-top shadow-[0_12px_30px_-12px_rgba(29,62,174,0.45)] transition-transform duration-700 group-hover:-translate-y-1.5"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col p-7">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{d.kind}</p>
+                  <h3 className="mt-3 text-2xl font-extrabold tracking-[-0.02em]">{d.title}</h3>
+                  <p className="mb-6 mt-2 text-[15px] leading-relaxed text-muted-foreground">{d.detail}</p>
+                  <a
+                    href={d.file}
+                    download={d.name}
+                    onClick={download(d.file, d.name)}
+                    className="mt-auto inline-flex w-fit items-center gap-2 rounded-full bg-foreground px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-background transition hover:bg-foreground/85"
+                  >
+                    {d.action} <Download className="h-4 w-4" />
+                  </a>
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
