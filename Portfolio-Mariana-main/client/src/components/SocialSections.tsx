@@ -58,29 +58,6 @@ const HTML = String.raw`
             <button class="replay link-line" type="button" hidden>Ver de novo ↺</button>
           </div>
         </div>
-        <div class="tile span-7 rv">
-          <div class="ba" id="ba" style="--p:50%">
-            <img class="after" src="img/mag/catalogo-v2.webp" alt="Catálogo novo da MAG, com motor em vermelho, ícones, mais marcas distribuídas e rodapé de contatos" loading="lazy">
-            <img class="before" src="img/mag/catalogo-v1.webp" alt="Primeira versão do catálogo da MAG, com fundo branco e motor cinza" loading="lazy">
-            <span class="handle"></span>
-            <span class="lbl l">Antes</span><span class="lbl r">Depois</span>
-            <input type="range" min="0" max="100" value="50" aria-label="Arraste para comparar o catálogo antes e depois">
-          </div>
-        </div>
-        <div class="tile span-5 rv" style="align-self:start">
-          <h5>O que mudou</h5>
-          <ol class="changes">
-            <li><span><b>Topo escuro</b> com o motor em destaque</span></li>
-            <li><span><b>Ícones de confiança</b> logo abaixo do título</span></li>
-            <li><span><b>Segmentos atendidos</b> em uma frase</span></li>
-            <li><span><b>De 4 para 9 marcas</b>, em grade</span></li>
-            <li><span><b>Rodapé</b> com todos os contatos</span></li>
-          </ol>
-          <a class="site-card" href="https://www.magpecaseservicos.com.br" target="_blank" rel="noopener noreferrer" data-cursor="Abrir" style="margin-top:8px">
-            <div class="bar"><i></i><i></i><i></i><span>magpecaseservicos.com.br</span></div>
-            <div class="body"><b>O mesmo cuidado, agora no site.</b><span class="go">Abrir site <span class="arrow">↗</span></span></div>
-          </a>
-        </div>
       </div>
     </article>
 
@@ -276,9 +253,6 @@ async function playDm(){
 replay.onclick = playDm;
 new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting){ playDm(); o.disconnect(); } }), {threshold:.4}).observe(dm);
 
-/* ---------- antes e depois ---------- */
-const ba = document.getElementById('ba');
-ba.querySelector('input').addEventListener('input', e => ba.style.setProperty('--p', e.target.value + '%'));
 /* ---------- entrada ao rolar (só o que começa fora da tela) ---------- */
 if (!reduce && 'IntersectionObserver' in window){
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.remove('pre'); io.unobserve(e.target); } }), {threshold:.12, rootMargin:'0px 0px -40px 0px'});
