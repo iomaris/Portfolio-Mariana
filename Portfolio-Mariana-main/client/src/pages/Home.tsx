@@ -861,12 +861,12 @@ export default function Home() {
                 className="reveal group flex flex-col overflow-hidden rounded-[18px] border border-foreground/10 bg-card transition-[transform,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-25px_rgba(23,23,25,0.3)]"
                 style={vars({ "--d": `${i * 100}ms` })}
               >
-                <div className="relative flex h-64 items-end justify-center overflow-hidden bg-[#eef1fa] px-8 pt-8">
+                <div className="relative flex h-64 items-end justify-center overflow-hidden bg-foreground/[0.05] px-8 pt-8">
                   <img
                     src={d.preview}
                     alt={d.alt}
                     loading="lazy"
-                    className="max-h-full w-auto max-w-full rounded-t-md object-contain object-top shadow-[0_12px_30px_-12px_rgba(29,62,174,0.45)] transition-transform duration-700 group-hover:-translate-y-1.5"
+                    className="max-h-full w-auto max-w-full rounded-t-md object-contain object-top shadow-[0_14px_32px_-12px_rgba(23,23,25,0.4)] transition-transform duration-700 group-hover:-translate-y-1.5"
                   />
                 </div>
                 <div className="flex flex-1 flex-col p-7">
