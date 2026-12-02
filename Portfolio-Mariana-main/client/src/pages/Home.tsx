@@ -94,24 +94,15 @@ const experiences = [
     ],
   },
   {
-    period: "fev. – abr. 2026",
-    role: "Assistente administrativa e social media",
-    company: "Pioneira Andaimes & Equipamentos",
-    note: "Contrato temporário",
-    points: [
-      "Posts de anúncio para locação de equipamentos",
-      "Site da empresa em HTML, CSS e JavaScript",
-      "Atendimento ao cliente, contratos e controle de locações",
-    ],
-  },
-  {
-    period: "jul. 2025 – fev. 2026",
+    period: "jul. 2025 – abr. 2026",
     role: "Auxiliar de escritório",
     company: "Live Academia",
     points: [
+      "Rotinas administrativas com Word, Excel e sistemas internos",
       "Padronização do arquivamento: buscas ~30 min mais rápidas por dia",
-      "Organização de informações em sistemas internos",
-      "Suporte interno sobre uso de sistemas",
+      "Atendimento e suporte interno sobre uso de sistemas",
+      "Relatórios e organização de dados operacionais",
+      "Apoio em projetos de desenvolvimento de software",
     ],
   },
   {
@@ -131,11 +122,6 @@ const adminAreas = [
     title: "Fiscal e financeiro",
     company: "MAG Peças e Serviços",
     items: ["Emissão e conferência de notas fiscais de entrada e saída", "Contas a pagar e a receber", "Fluxo de caixa organizado"],
-  },
-  {
-    title: "Contratos e locação",
-    company: "Pioneira Andaimes & Equipamentos",
-    items: ["Elaboração de contratos", "Acompanhamento de licitações", "Controle de locação de equipamentos"],
   },
   {
     title: "Escritório e sistemas",
@@ -745,7 +731,7 @@ export default function Home() {
       <section id="administracao" className="py-24 md:py-32">
         <div className="container grid gap-12 lg:grid-cols-[1fr] xl:grid-cols-[400px_1fr] xl:gap-16">
           <SectionHead n="" title="Administração" />
-          <div className="grid gap-12 md:grid-cols-3 md:gap-10">
+          <div className="grid gap-12 md:grid-cols-2 md:gap-10">
             {adminAreas.map((a, i) => (
               <div key={a.title} className="reveal" style={vars({ "--d": `${i * 100}ms` })}>
                 <span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
