@@ -876,12 +876,6 @@ export default function Home() {
                 </div>
                 <div className="reveal-wipe">
                   <div className="overflow-hidden rounded-[18px] border border-foreground/10 bg-background shadow-[0_30px_60px_-20px_rgba(23,23,25,0.25)]">
-                    <div className="flex items-center gap-1.5 border-b border-foreground/10 bg-background px-4 py-2.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#d5d5d7]" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#d5d5d7]" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#d5d5d7]" />
-                      <span className="ml-3 truncate font-mono text-[10px] text-muted-foreground">{d.tab}</span>
-                    </div>
                     <div
                       tabIndex={0}
                       role="region"
