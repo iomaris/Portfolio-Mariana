@@ -82,7 +82,7 @@ const projects = [
   },
 ];
 
-const experiences = [
+const experiences: { period: string; role: string; company: string; note?: string; points: string[] }[] = [
   {
     period: "abr. – out. 2026",
     role: "Assistente fiscal e social media",
@@ -170,27 +170,30 @@ const socials = [
 
 const CV_NAME = "Curriculo-Mariana-Cardoso.pdf";
 
-// Para acrescentar um certificado: coloque o PDF e uma prévia em client/public/documentos e adicione um item aqui.
-const documents = [
-  {
-    kind: "Certificado",
-    title: "Técnico em Informática",
-    detail: "IFAM · Diploma · 2025",
-    file: "documentos/diploma-tecnico-informatica-ifam.pdf",
-    name: "Diploma-Tecnico-Informatica-IFAM-Mariana-Cardoso.pdf",
-    preview: "documentos/diploma-preview.webp",
-    alt: "Diploma de Técnica em Informática do IFAM em nome de Mariana Cardoso de Azevedo",
-    action: "Baixar certificado",
-  },
+// Para acrescentar um certificado: coloque o PDF e uma imagem em client/public/documentos e adicione um item aqui.
+const LETTER_TEXT =
+  "Carta de apresentação de Mariana Cardoso de Azevedo. Técnica em Informática pelo IFAM, estudando Desenvolvimento Web Full Stack no Eldorado e Cibersegurança no Santander, com experiência em rotinas administrativas e fiscais. Acredita que tecnologia e administração se complementam e busca crescer junto com a empresa.";
+const documents: {
+  kind: string; title: string; detail: string; tab: string; pages: string[]; alt: string;
+  file?: string; name?: string;
+}[] = [
   {
     kind: "Carta de apresentação",
     title: "Quem eu sou e o que me move",
-    detail: "“A tecnologia e a administração não são caminhos separados.”",
-    file: "documentos/carta-de-apresentacao-mariana-cardoso.pdf",
-    name: "Carta-de-Apresentacao-Mariana-Cardoso.pdf",
-    preview: "documentos/carta-preview.webp",
-    alt: "Primeira página da carta de apresentação de Mariana Cardoso de Azevedo",
-    action: "Baixar carta",
+    detail: "Minha trajetória entre a tecnologia e a administração, e o que me motiva profissionalmente.",
+    tab: "carta-de-apresentacao",
+    pages: ["documentos/carta-1.webp", "documentos/carta-2.webp"],
+    alt: LETTER_TEXT,
+  },
+  {
+    kind: "Certificado",
+    title: "Técnico em Informática",
+    detail: "Instituto Federal do Amazonas (IFAM) · Diploma · 2025",
+    tab: "diploma-tecnico-informatica",
+    pages: ["documentos/diploma.webp"],
+    alt: "Diploma de Técnica em Informática do IFAM em nome de Mariana Cardoso de Azevedo, emitido em Manaus em 5 de janeiro de 2026",
+    file: "documentos/diploma-tecnico-informatica-ifam.pdf",
+    name: "Diploma-Tecnico-Informatica-IFAM-Mariana-Cardoso.pdf",
   },
 ];
 
@@ -854,37 +857,49 @@ export default function Home() {
       <section id="documentos" className="py-24 md:py-32">
         <div className="container grid gap-12 lg:grid-cols-[300px_1fr] lg:gap-24">
           <SectionHead n="" title="Documentos" />
-          <div className="grid gap-8 md:grid-cols-2">
-            {documents.map((d, i) => (
-              <article
-                key={d.file}
-                className="reveal group flex flex-col overflow-hidden rounded-[18px] border border-foreground/10 bg-card transition-[transform,box-shadow] duration-500 hover:-translate-y-1 hover:shadow-[0_30px_60px_-25px_rgba(23,23,25,0.3)]"
-                style={vars({ "--d": `${i * 100}ms` })}
-              >
-                <div className="relative flex h-64 items-end justify-center overflow-hidden bg-foreground/[0.05] px-8 pt-8">
-                  <img
-                    src={d.preview}
-                    alt={d.alt}
-                    loading="lazy"
-                    className="max-h-full w-auto max-w-full rounded-t-md object-contain object-top shadow-[0_14px_32px_-12px_rgba(23,23,25,0.4)] transition-transform duration-700 group-hover:-translate-y-1.5"
-                  />
-                </div>
-                <div className="flex flex-1 flex-col p-7">
+          <ol>
+            {documents.map((d) => (
+              <li key={d.tab} className="reveal-row grid gap-8 py-12 first:pt-0 md:grid-cols-[0.75fr_1.4fr] md:items-center md:gap-12">
+                <div className="reveal">
                   <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{d.kind}</p>
-                  <h3 className="mt-3 text-2xl font-extrabold tracking-[-0.02em]">{d.title}</h3>
-                  <p className="mb-6 mt-2 text-[15px] leading-relaxed text-muted-foreground">{d.detail}</p>
-                  <a
-                    href={d.file}
-                    download={d.name}
-                    onClick={download(d.file, d.name)}
-                    className="mt-auto inline-flex w-fit items-center gap-2 rounded-full bg-foreground px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-background transition hover:bg-foreground/85"
-                  >
-                    {d.action} <Download className="h-4 w-4" />
-                  </a>
+                  <h3 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em]">{d.title}</h3>
+                  <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{d.detail}</p>
+                  {d.file ? (
+                    <a
+                      href={d.file}
+                      download={d.name}
+                      onClick={download(d.file, d.name!)}
+                      className="link-line group mt-6 inline-flex items-center gap-1 pb-1 text-sm font-semibold"
+                    >
+                      Baixar certificado <Download className="h-4 w-4" />
+                    </a>
+                  ) : (
+                    <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Role dentro da carta para ler ↓</p>
+                  )}
                 </div>
-              </article>
+                <div className="reveal-wipe">
+                  <div className="overflow-hidden rounded-[18px] border border-foreground/10 bg-background shadow-[0_30px_60px_-20px_rgba(23,23,25,0.25)]">
+                    <div className="flex items-center gap-1.5 border-b border-foreground/10 bg-background px-4 py-2.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#d5d5d7]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#d5d5d7]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#d5d5d7]" />
+                      <span className="ml-3 truncate font-mono text-[10px] text-muted-foreground">{d.tab}</span>
+                    </div>
+                    <div
+                      tabIndex={0}
+                      role="region"
+                      aria-label={`${d.kind}: ${d.title}`}
+                      className={`overscroll-contain bg-[#ececee] p-3 md:p-5 ${d.pages.length > 1 ? "h-[480px] space-y-4 overflow-y-auto md:h-[640px]" : ""}`}
+                    >
+                      {d.pages.map((src, i) => (
+                        <img key={src} src={src} alt={i === 0 ? d.alt : ""} loading="lazy" className="block w-full rounded-md shadow-[0_8px_24px_-12px_rgba(23,23,25,0.35)]" />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
