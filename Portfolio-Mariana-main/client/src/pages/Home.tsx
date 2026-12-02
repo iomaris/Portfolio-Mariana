@@ -608,9 +608,6 @@ export default function Home() {
           </div>
 
           <aside className="hidden w-60 space-y-5 text-right lg:block">
-            <p className="eyebrow anim-fade-up" style={delay(1300)}>
-              Estudando agora
-            </p>
             {nowBuilding.map((item, i) => (
               <div key={item.title} className="flex items-center justify-end gap-4 anim-fade-up" style={delay(1380 + i * 90)}>
                 <div>
@@ -675,9 +672,6 @@ export default function Home() {
                 Sou técnica em Informática pelo IFAM e sigo estudando desenvolvimento web e cibersegurança. Essa mistura me deixa cuidar do perfil, do site e do atendimento sem que nada fique desencontrado.
               </p>
             </div>
-            <p className="reveal mt-8 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground" style={vars({ "--d": "300ms" })}>
-              Fora do trabalho: livros · xadrez · corrida
-            </p>
           </div>
         </div>
       </section>
@@ -870,8 +864,7 @@ export default function Home() {
       </section>
 
       <footer className="bg-foreground pb-8 text-background/50">
-        <div className="container flex flex-col justify-between gap-3 pt-6 font-mono text-[10px] uppercase tracking-[0.14em] sm:flex-row">
-          <p>© 2026 Mariana Cardoso · Social media e sites em Manaus</p>
+        <div className="container flex flex-col justify-end gap-3 pt-6 font-mono text-[10px] uppercase tracking-[0.14em] sm:flex-row">
           <a href="#inicio" className="transition hover:text-background">
             Voltar ao topo ↑
           </a>
