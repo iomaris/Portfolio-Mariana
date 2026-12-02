@@ -128,8 +128,6 @@ const SETS = {
   aparecida: { title:'MAG · Aviso de feriado', sub:'12 de outubro', av:'img/mag/story-logo.webp', cover:{bg:'#0f2f6b',fg:'#ffffff',ac:'#f2c14e',name:'Nossa Senhora Aparecida'}, tag:'post',
     desc:'Post de 12 de outubro: homenageia a data e já responde quando a loja fecha e volta, com as datas e o horário em destaque.',
     items:[{src:'img/mag/aparecida.webp', cap:'Dia de Nossa Senhora Aparecida: aviso de fechamento e retorno às 7h50.', alt:'Post do Dia de Nossa Senhora Aparecida da MAG'}] },
-  catalogo: { title:'MAG · Catálogo Cummins', sub:'Primeira versão e redesign', av:'img/mag/story-logo.webp',
-    items:[{src:'img/mag/catalogo-v1.webp', cap:'Versão 1: base clara, informações essenciais.', alt:'Catálogo MAG versão 1'},{src:'img/mag/catalogo-v2.webp', cap:'Versão 2: topo escuro, ícones de confiança, 9 marcas e rodapé de contatos.', alt:'Catálogo MAG versão 2'}] },
   guerra: { title:'Jornal CMC · Guerra e infância', sub:'Carrossel · 6 slides', av:'img/outros/guerra-1.webp', cover:{bg:'#151413',fg:'#f1e8dc',ac:'#ff3b30',name:'Guerra e infância'}, tag:'carrossel',
     desc:'Carrossel de notícia para o jornal da escola: contexto do conflito e os impactos nas crianças, com fecho em pergunta para gerar comentário.',
     items: ['Capa: o conflito e seus impactos nas crianças','Contexto histórico em um slide','Efeitos da guerra','Transtornos e sono','Escola, infância e cognição','Pergunta final para engajar'].map((c,i)=>({src:`img/outros/guerra-${i+1}.webp`, cap:c, alt:`Slide ${i+1}: ${c}`})) },
@@ -155,7 +153,6 @@ const SETS = {
 const ORDER_WORKS = ['ia','aparecida','guerra','ppgcasa','intergreve','rifa','acessorios','alpha'];
 const HIGHLIGHTS = [
   ['magProdutos','MAG','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'],
-  ['catalogo','Catálogo','<path d="M2 5c3-1 6-1 10 1 4-2 7-2 10-1v14c-3-1-6-1-10 1-4-2-7-2-10-1z"/><path d="M12 6v14"/>'],
   ['aparecida','Avisos','<path d="M3 10v4h3l7 5V5l-7 5z"/><path d="M17 9a4 4 0 0 1 0 6"/>'],
   ['ia','Carrosséis','<rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11"/>'],
   ['ppgcasa','Séries','<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
