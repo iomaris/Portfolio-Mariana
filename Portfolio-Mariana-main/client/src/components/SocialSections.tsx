@@ -5,17 +5,6 @@ import { useEffect, useRef } from "react";
 import "./social.css";
 
 const HTML = String.raw`
-<!-- DESTAQUES -->
-<section class="highlights" aria-label="Destaques">
-  <div class="wrap">
-    <div class="hl-head">
-      <p class="eyebrow">Destaques</p>
-      <p class="hand">toque num círculo e veja como story ↓</p>
-    </div>
-    <div class="hl-row" id="hlRow"></div>
-  </div>
-</section>
-
 <!-- CASES -->
 <section class="sec" id="cases">
   <div class="wrap">
@@ -151,19 +140,10 @@ const SETS = {
     items:[{src:'img/outros/logo-alpha-1.webp', cap:'Livro aberto, a letra A e raios de ideia', alt:'Logo AlphaEdu'}] },
 };
 const ORDER_WORKS = ['ia','aparecida','guerra','ppgcasa','intergreve','rifa','acessorios','alpha'];
-const HIGHLIGHTS = [
-  ['magProdutos','MAG','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'],
-  ['aparecida','Avisos','<path d="M3 10v4h3l7 5V5l-7 5z"/><path d="M17 9a4 4 0 0 1 0 6"/>'],
-  ['ia','Carrosséis','<rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v11"/>'],
-  ['ppgcasa','Séries','<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
-  ['intergreve','Eventos','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
-  ['acessorios','Impressos','<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h8"/>'],
-  ['alpha','Marca','<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>']];
 
-/* ---------- monta destaques, feed, faixa e galeria ---------- */
+
+/* ---------- monta feed, faixa e galeria ---------- */
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
-const hlRow = document.getElementById('hlRow');
-HIGHLIGHTS.forEach(([k,l,svg]) => hlRow.append(el(`<button class="hl" type="button" data-set="${k}" data-cursor="Ver"><span class="ring"><span><svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg></span></span>${l}</button>`)));
 
 
 const strip = document.getElementById('magStrip');
