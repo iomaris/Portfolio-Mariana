@@ -127,7 +127,7 @@ const adminAreas = [
   {
     title: "Escritório e sistemas",
     company: "Live Academia",
-    items: ["Arquivo padronizado: ~30 min a menos de busca por dia", "Registro de informações em sistemas internos", "Suporte à equipe no uso dos sistemas"],
+    items: ["Arquivo padronizado: 30 min a menos de busca por dia", "Registro de informações em sistemas internos", "Suporte à equipe no uso dos sistemas"],
   },
 ];
 
@@ -174,7 +174,7 @@ const CV_NAME = "Curriculo-Mariana-Cardoso.pdf";
 const LETTER_TEXT =
   "Carta de apresentação de Mariana Cardoso de Azevedo. Técnica em Informática pelo IFAM, estudando Desenvolvimento Web Full Stack no Eldorado e Cibersegurança no Santander, com experiência em rotinas administrativas e fiscais. Acredita que tecnologia e administração se complementam e busca crescer junto com a empresa.";
 const documents: {
-  kind: string; title: string; detail: string; tab: string; pages: string[]; alt: string;
+  kind: string; title: string; detail?: string; tab: string; pages: string[]; alt: string;
   file?: string; name?: string;
 }[] = [
   {
@@ -188,7 +188,6 @@ const documents: {
   {
     kind: "Certificado",
     title: "Técnico em Informática",
-    detail: "Instituto Federal do Amazonas (IFAM) · Diploma · 2025",
     tab: "diploma-tecnico-informatica",
     pages: ["documentos/diploma.webp"],
     alt: "Diploma de Técnica em Informática do IFAM em nome de Mariana Cardoso de Azevedo, emitido em Manaus em 5 de janeiro de 2026",
@@ -863,8 +862,8 @@ export default function Home() {
                 <div className="reveal">
                   <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{d.kind}</p>
                   <h3 className="mt-3 text-[28px] font-extrabold leading-tight tracking-[-0.03em]">{d.title}</h3>
-                  <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{d.detail}</p>
-                  {d.file ? (
+                  {d.detail && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{d.detail}</p>}
+                  {d.file && (
                     <a
                       href={d.file}
                       download={d.name}
@@ -873,8 +872,6 @@ export default function Home() {
                     >
                       Baixar certificado <Download className="h-4 w-4" />
                     </a>
-                  ) : (
-                    <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">Role dentro da carta para ler ↓</p>
                   )}
                 </div>
                 <div className="reveal-wipe">
