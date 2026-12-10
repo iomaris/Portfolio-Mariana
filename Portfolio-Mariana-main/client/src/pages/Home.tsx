@@ -475,7 +475,7 @@ export default function Home() {
       <div ref={progressRef} className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left scale-x-0 bg-foreground" />
 
       {/* TOPO: menu à esquerda, LinkedIn e currículo à direita */}
-      <div className="fixed inset-x-0 top-0 z-50 bg-background/85 backdrop-blur-md anim-fade-up" style={delay(400)}>
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-50 anim-fade-up [&_a]:pointer-events-auto [&_nav]:pointer-events-auto" style={delay(400)}>
         <div className="container flex items-center justify-between gap-2 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
           <span aria-hidden className="hidden lg:block" />
           <nav
