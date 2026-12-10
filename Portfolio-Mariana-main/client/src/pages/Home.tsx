@@ -26,7 +26,6 @@ const WORDS = ["usam", "entendem", "escolhem"];
 const projects = [
   {
     title: "Financeiro Bromélia",
-    headline: "Tirei as contas de um condomínio da planilha e coloquei num sistema com gráficos",
     description: "Sistema financeiro do Condomínio Bromélia: lançamento de despesas e receitas, saldo do mês, gráficos por grupo e relatório mensal.",
     tags: ["Sistema web", "JavaScript", "Gráficos"],
     url: "https://bromelia-site.vercel.app",
@@ -35,7 +34,6 @@ const projects = [
   },
   {
     title: "Integral Refrigeração",
-    headline: "Coloquei uma empresa de refrigeração na internet",
     description: "Site empresarial para divulgação dos serviços de refrigeração da Integral, com foco em apresentar os serviços e facilitar o contato.",
     tags: ["Site empresarial", "HTML", "CSS"],
     url: "https://integralerefrigeracao.com.br/",
@@ -44,7 +42,6 @@ const projects = [
   },
   {
     title: "MAG Peças e Serviços",
-    headline: "Renovei o site e o catálogo de uma loja de peças",
     description: "Site empresarial atualizado com foco nos serviços e nos canais de contato, para ampliar a divulgação e atrair clientes.",
     tags: ["Site empresarial", "HTML", "CSS"],
     url: "https://www.magpecaseservicos.com.br",
@@ -53,7 +50,6 @@ const projects = [
   },
   {
     title: "Pioneira Andaimes & Equipamentos",
-    headline: "Criei o site de uma locadora de andaimes, com catálogo e pedido de orçamento",
     description: "Site empresarial da Pioneira Andaimes & Equipamentos, feito para apresentar a empresa com clareza e fortalecer a marca.",
     tags: ["Site empresarial", "HTML", "JavaScript"],
     url: "https://mdvdearaujo.com.br/",
@@ -64,9 +60,8 @@ const projects = [
   },
   {
     title: "AlphaEdu",
-    headline: "Meu TCC virou um sistema completo para estudantes, e tirou nota 10",
-    description: "Sistema web com login e banco em tempo real no Firebase: calendário, tarefas, notas por disciplina, flashcards, Pomodoro e avisos entre professores e alunos.",
-    tags: ["Sistema web", "JavaScript", "Firebase"],
+    description: "Site de um software educacional para apoiar estudantes nas atividades do dia a dia.",
+    tags: ["Educação", "HTML", "CSS"],
     url: "https://alphaedu-demo.vercel.app/",
     repo: "https://github.com/iomaris/AlphaEdu",
     preview: "https://alphaedu-demo.vercel.app/",
@@ -426,7 +421,7 @@ function RotatingWord() {
     return () => clearTimeout(t);
   }, []);
   return (
-    <span aria-hidden className="whitespace-nowrap text-[#ff3355]">
+    <span aria-hidden className="whitespace-nowrap text-[#2563eb]">
       {text}
       <span className="caret ml-0.5 inline-block w-[3px] translate-y-[0.08em] bg-current align-baseline" style={{ height: "0.85em" }} />
     </span>
@@ -439,8 +434,7 @@ export default function Home() {
   const [pill, setPill] = useState({ left: 0, width: 0, show: false });
   const progressRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
-  const expRef = useRef<HTMLOListElement>(null);
-  const expLineRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLOListElement>(null);
 
   // Rolagem: seção ativa no menu, barra de progresso e linha da experiência.
   useEffect(() => {
@@ -454,11 +448,6 @@ export default function Home() {
       setActive(atBottom ? "contato" : current);
       const max = document.body.scrollHeight - innerHeight;
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-      const ex = expRef.current?.getBoundingClientRect();
-      if (ex && expLineRef.current) {
-        const p = Math.min(Math.max((innerHeight * 0.6 - ex.top) / ex.height, 0), 1);
-        expLineRef.current.style.transform = `scaleY(${p})`;
-      }
     };
     onScroll();
     addEventListener("scroll", onScroll, { passive: true });
@@ -509,7 +498,7 @@ export default function Home() {
       <div className="fixed inset-x-0 top-0 z-50 anim-fade-up" style={delay(400)}>
         <div className="container flex items-center justify-between py-4">
           <a href="#inicio" aria-label="Mariana Cardoso, voltar ao início" className="text-2xl font-black tracking-[-0.06em]">
-            M<span className="text-[#ff3355]">.</span>
+            M<span className="text-[#2563eb]">.</span>
           </a>
           <div className="flex items-center gap-2">
             <a
@@ -661,8 +650,7 @@ export default function Home() {
               <li key={p.title} className="reveal-row grid gap-8 py-12 first:pt-0 md:grid-cols-[0.9fr_1.3fr] md:items-center md:gap-12">
                 <div className="reveal">
                   
-                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{p.title}</p>
-                  <h3 className="mt-3 text-[26px] font-extrabold leading-tight tracking-[-0.03em] md:text-[30px]">{p.headline}</h3>
+                  <h3 className="text-[28px] font-extrabold leading-tight tracking-[-0.03em]">{p.title}</h3>
                   <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{p.description}</p>
                   <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground/70">
                     {p.tags.map((t) => (
@@ -720,31 +708,64 @@ export default function Home() {
         </div>
       </section>
 
-      {/* MINHA JORNADA */}
+      {/* MINHA JORNADA: título em cima e linha do tempo na horizontal */}
       <section id="jornada" className="py-24 md:py-32">
-        <div className="container grid gap-12 lg:grid-cols-[300px_1fr] lg:gap-24">
-          <div className="reveal lg:sticky lg:top-28 lg:self-start">
-            <h2 className="text-[clamp(36px,4vw,56px)] font-black leading-[1.02] tracking-[-0.03em]">Minha jornada</h2>
-            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">2023 → hoje</p>
+        <div className="container">
+          <div className="reveal flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <h2 className="text-[clamp(36px,4vw,56px)] font-black leading-[1.02] tracking-[-0.03em]">Minha jornada</h2>
+              <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">2023 → hoje</p>
+            </div>
+            <div className="flex gap-2">
+              {[["Anterior", -1, "←"], ["Próximo", 1, "→"]].map(([label, dir, arrow]) => (
+                <button
+                  key={label as string}
+                  type="button"
+                  aria-label={`${label} da jornada`}
+                  onClick={() => railRef.current?.scrollBy({ left: (dir as number) * 340, behavior: "smooth" })}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-foreground/20 text-lg transition hover:border-foreground hover:bg-foreground hover:text-background"
+                >
+                  {arrow}
+                </button>
+              ))}
+            </div>
           </div>
-          <ol ref={expRef} className="relative pl-8">
-            <div className="absolute left-0 top-2 bottom-2 w-px bg-border" />
-            <div ref={expLineRef} className="absolute left-0 top-2 bottom-2 w-px origin-top scale-y-0 bg-foreground" />
-            {journey.map((j, i) => (
-              <li key={j.title} className="reveal relative pb-12 last:pb-0" style={vars({ "--d": `${i * 60}ms` })}>
-                <span className="absolute -left-8 top-1.5 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-foreground ring-4 ring-background" />
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#ff3355]">{j.year}</p>
-                <article className="mt-2 rounded-2xl bg-card p-6 transition-transform duration-500 hover:-translate-y-1">
-                  <h3 className="text-xl font-extrabold tracking-[-0.02em] md:text-2xl">{j.title}</h3>
+
+          <ol
+            ref={railRef}
+            tabIndex={0}
+            aria-label="Linha do tempo"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                railRef.current?.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * 340, behavior: "smooth" });
+              }
+            }}
+            className="reveal relative mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-6 outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-foreground"
+          >
+            {journey.map((j) => (
+              <li key={j.title} className="relative w-[min(300px,80vw)] shrink-0 snap-start">
+                {/* trilho: linha que liga um ponto ao próximo */}
+                <div className="relative flex h-6 items-center">
+                  <span className="absolute left-0 right-[-20px] top-1/2 h-px bg-border" />
+                  <span className="relative h-3 w-3 rounded-full bg-[#2563eb] ring-4 ring-background" />
+                  <span className="relative ml-3 bg-background pr-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#2563eb]">{j.year}</span>
+                </div>
+                <article className="mt-4 flex h-[calc(100%-2.5rem)] flex-col rounded-2xl bg-card p-6 transition-transform duration-500 hover:-translate-y-1">
+                  <h3 className="text-xl font-extrabold leading-tight tracking-[-0.02em]">{j.title}</h3>
                   <p className="mt-1 text-sm font-semibold text-foreground/60">{j.place}</p>
                   <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{j.text}</p>
-                  {j.metric && (
-                    <p className="mt-4 inline-flex rounded-full bg-foreground px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-background">{j.metric}</p>
-                  )}
-                  {j.href && (
-                    <a href={j.href} className="link-line mt-4 ml-3 inline-block pb-0.5 text-sm font-semibold">
-                      Ver projeto →
-                    </a>
+                  {(j.metric || j.href) && (
+                    <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
+                      {j.metric && (
+                        <span className="rounded-lg bg-foreground px-3 py-1.5 text-[12px] font-bold leading-snug text-background">{j.metric}</span>
+                      )}
+                      {j.href && (
+                        <a href={j.href} className="link-line pb-0.5 text-sm font-semibold">
+                          Ver projeto →
+                        </a>
+                      )}
+                    </div>
                   )}
                 </article>
               </li>

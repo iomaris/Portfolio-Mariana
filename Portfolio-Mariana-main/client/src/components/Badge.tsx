@@ -152,7 +152,7 @@ export default function Badge() {
                   src="images/cracha-foto.webp"
                   alt="Foto da Mariana Cardoso"
                   draggable={false}
-                  className="mt-3 aspect-[4/3] w-full rounded-xl object-cover object-[50%_30%] grayscale"
+                  className="mt-3 aspect-[4/3] w-full rounded-xl object-cover grayscale"
                 />
                 <p className="mt-3 text-[20px] font-extrabold leading-none tracking-[-0.03em] sm:text-[24px]">Mariana Cardoso</p>
                 <p className="mt-1.5 text-[11px] font-semibold leading-snug text-foreground/70 sm:text-[12px]">
@@ -162,7 +162,7 @@ export default function Badge() {
                 <div className="mt-auto flex items-end justify-between pt-2 font-mono text-[8px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[9px]">
                   <span>Manaus · AM</span>
                   <span className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#ff3355]" /> Disponível
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" /> Disponível
                   </span>
                 </div>
               </div>
@@ -184,7 +184,7 @@ export default function Badge() {
                 <div className="mt-auto space-y-1 font-mono text-[9px] uppercase tracking-[0.14em] text-background/70 sm:text-[10px]">
                   <p>github.com/iomaris</p>
                   <p>linkedin · mariana-cardoso</p>
-                  <p className="pt-2 text-[#ff3355]">● Início imediato</p>
+                  <p className="pt-2 text-[#2563eb]">● Início imediato</p>
                 </div>
                 {/* "código de barras" decorativo */}
                 <div aria-hidden className="mt-3 flex h-6 gap-[2px] opacity-60">

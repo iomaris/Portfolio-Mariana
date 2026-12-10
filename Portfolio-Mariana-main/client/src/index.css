@@ -179,9 +179,9 @@
       transform: translateX(-50%);
     }
   }
+  /* cinza sólido: o contorno (text-stroke) desenhava as curvas internas da fonte variável */
   .text-outline {
-    color: transparent;
-    -webkit-text-stroke: 1px #171719;
+    color: #c4c4c8;
   }
 
   /* ---------- círculos girando atrás da personagem ---------- */
