@@ -485,7 +485,7 @@ export default function Home() {
       <div ref={progressRef} className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left scale-x-0 bg-foreground" />
 
       {/* TOPO: marca à esquerda, LinkedIn e currículo à direita */}
-      <div className="fixed inset-x-0 top-0 z-50 anim-fade-up" style={delay(400)}>
+      <div className="fixed inset-x-0 top-0 z-50 bg-background/85 backdrop-blur-md anim-fade-up" style={delay(400)}>
         <div className="container flex items-center justify-between py-4">
           <a href="#inicio" aria-label="Mariana Cardoso, voltar ao início" className="text-2xl font-black tracking-[-0.06em]">
             M<span className="text-[#2563eb]">.</span>
@@ -550,7 +550,7 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_circle_at_var(--hx)_var(--hy),rgba(23,23,25,0.06),transparent_70%)]" />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#f0f0f1_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f1_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]" />
 
-        <div className="container relative z-20 flex flex-col-reverse pb-28 lg:grid lg:min-h-[100dvh] lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:pb-0">
+        <div className="container relative z-20 flex flex-col-reverse pb-28 lg:grid lg:min-h-[100dvh] lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:pb-28 lg:pt-24">
           <div className="max-w-xl">
             <p className="eyebrow anim-fade-up" style={delay(700)}>
               Mariana Cardoso · Manaus, AM
@@ -593,16 +593,6 @@ export default function Home() {
           </div>
         </div>
 
-        <a
-          href="#sobre"
-          className="absolute bottom-8 left-5 z-20 hidden items-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground transition hover:text-foreground sm:left-10 lg:flex anim-fade-up"
-          style={delay(1800)}
-        >
-          <span className="relative h-10 w-px overflow-hidden bg-border">
-            <span className="absolute inset-x-0 top-0 h-1/2 animate-[scroll-cue_1.8s_ease-in-out_infinite] bg-foreground" />
-          </span>
-          Role para ver
-        </a>
       </section>
 
       {/* FAIXA */}
