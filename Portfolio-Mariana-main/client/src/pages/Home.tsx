@@ -92,16 +92,6 @@ const experiences: { period: string; role: string; company: string; note?: strin
       "Apoio em projetos de desenvolvimento de software",
     ],
   },
-  {
-    period: "2023 – 2025",
-    role: "Design para projetos escolares e acadêmicos",
-    company: "Jornal CMC · PPGCASA · Intergreve · turma de Informática",
-    points: [
-      "Carrosséis de notícia para o jornal da escola",
-      "Série de divulgação das disciplinas do PPGCASA",
-      "Identidade, adesivo e crachá do Intergreve 2024",
-    ],
-  },
 ];
 
 
@@ -484,13 +474,33 @@ export default function Home() {
       <CursorRing />
       <div ref={progressRef} className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left scale-x-0 bg-foreground" />
 
-      {/* TOPO: marca à esquerda, LinkedIn e currículo à direita */}
+      {/* TOPO: menu à esquerda, LinkedIn e currículo à direita */}
       <div className="fixed inset-x-0 top-0 z-50 bg-background/85 backdrop-blur-md anim-fade-up" style={delay(400)}>
-        <div className="container flex items-center justify-between py-4">
-          <a href="#inicio" aria-label="Mariana Cardoso, voltar ao início" className="text-2xl font-black tracking-[-0.06em]">
-            M<span className="text-[#2563eb]">.</span>
-          </a>
-          <div className="flex items-center gap-2">
+        <div className="container flex items-center justify-between gap-2 py-3">
+          <nav
+            ref={navRef}
+            aria-label="Seções"
+            className="relative -ml-1.5 flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-foreground p-1.5 [scrollbar-width:none] sm:gap-1"
+          >
+            <span
+              aria-hidden
+              className="absolute top-1.5 bottom-1.5 rounded-full bg-background transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{ left: pill.left, width: pill.width, opacity: pill.show ? 1 : 0 }}
+            />
+            {nav.map(([id, label]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                aria-current={active === id ? "true" : undefined}
+                className={`relative z-10 shrink-0 rounded-full px-2.5 py-2 text-[11px] font-bold uppercase tracking-[0.04em] transition-colors duration-300 sm:px-4 sm:text-[12px] ${
+                  active === id ? "text-foreground" : "text-background/65 hover:text-background"
+                } ${id === "documentos" ? "hidden md:block" : ""}`}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
             <a
               href="https://linkedin.com/in/mariana-cardoso-b891a734b"
               target="_blank"
@@ -504,40 +514,13 @@ export default function Home() {
               href={CV}
               download={CV_NAME}
               onClick={downloadCV}
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-4 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-background transition hover:bg-foreground/85"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-3 font-mono sm:px-4 text-[11px] font-bold uppercase tracking-[0.12em] text-background transition hover:bg-foreground/85"
             >
-              <Download className="h-3.5 w-3.5" /> Currículo
+              <Download className="h-3.5 w-3.5" aria-hidden /> <span className="sr-only sm:not-sr-only">Currículo</span>
             </a>
           </div>
         </div>
       </div>
-
-      {/* MENU flutuante embaixo */}
-      <header className="fixed inset-x-0 bottom-5 z-50 flex justify-center px-4 anim-fade-up" style={delay(600)}>
-        <nav
-          ref={navRef}
-          aria-label="Seções"
-          className="relative flex items-center gap-1 rounded-full bg-foreground/85 p-1.5 shadow-[0_18px_50px_-12px_rgba(23,23,25,0.45)] backdrop-blur-xl"
-        >
-          <span
-            aria-hidden
-            className="absolute top-1.5 bottom-1.5 rounded-full bg-background transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{ left: pill.left, width: pill.width, opacity: pill.show ? 1 : 0 }}
-          />
-          {nav.map(([id, label]) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              aria-current={active === id ? "true" : undefined}
-              className={`relative z-10 rounded-full px-3 py-2 text-[12px] font-bold uppercase tracking-[0.06em] transition-colors duration-300 sm:px-4 ${
-                active === id ? "text-foreground" : "text-background/65 hover:text-background"
-              } ${id === "documentos" ? "hidden sm:block" : ""}`}
-            >
-              {label}
-            </a>
-          ))}
-        </nav>
-      </header>
 
       {/* HERO */}
       <section
@@ -550,12 +533,9 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_circle_at_var(--hx)_var(--hy),rgba(23,23,25,0.06),transparent_70%)]" />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#f0f0f1_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f1_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]" />
 
-        <div className="container relative z-20 flex flex-col-reverse pb-28 lg:grid lg:min-h-[100dvh] lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:pb-28 lg:pt-24">
+        <div className="container relative z-20 flex flex-col-reverse pb-16 lg:grid lg:min-h-[100dvh] lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:pb-16 lg:pt-24">
           <div className="max-w-xl">
-            <p className="eyebrow anim-fade-up" style={delay(700)}>
-              Mariana Cardoso · Manaus, AM
-            </p>
-            <h1 className="mt-5 text-[40px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[52px] md:text-[64px]">
+            <h1 className="text-[40px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[52px] md:text-[64px]">
               <span className="sr-only">Eu transformo ideias em sites e sistemas que as pessoas usam, entendem e escolhem.</span>
               <span aria-hidden className="anim-fade-up block" style={delay(850)}>
                 Eu transformo ideias em sites e sistemas que as pessoas <RotatingWord />
@@ -586,7 +566,7 @@ export default function Home() {
           </div>
 
           {/* crachá pendurado a partir do topo da tela */}
-          <div className="relative -mx-4 mb-6 h-[56vh] min-h-[460px] pt-16 anim-fade-up sm:h-[62vh] lg:mx-0 lg:mb-0 lg:h-[100dvh] lg:self-start lg:pt-0" style={delay(300)}>
+          <div className="relative -mx-4 mb-6 h-[62vh] min-h-[560px] pt-16 anim-fade-up sm:h-[62vh] lg:mx-0 lg:mb-0 lg:h-[100dvh] lg:self-start lg:pt-0" style={delay(300)}>
             <div className="relative h-full lg:absolute lg:inset-x-0 lg:top-0 lg:h-[82%]">
               <Badge />
             </div>

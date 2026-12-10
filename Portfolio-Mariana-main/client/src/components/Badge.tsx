@@ -135,7 +135,7 @@ export default function Badge() {
             aria-pressed={flipped}
             aria-label={`Crachá da Mariana Cardoso, ${flipped ? "verso" : "frente"}. Clique para virar; setas para balançar.`}
             data-cursor={flipped ? "Virar" : "Arraste"}
-            className="relative block h-[300px] w-[210px] cursor-grab touch-none rounded-[18px] outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-4 sm:h-[370px] sm:w-[260px]"
+            className="relative block h-[350px] w-[210px] cursor-grab touch-none rounded-[18px] outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-4 sm:h-[430px] sm:w-[260px]"
           >
             <div
               className="relative h-full w-full transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d]"
@@ -144,27 +144,17 @@ export default function Badge() {
               {/* FRENTE */}
               <div className="absolute inset-0 flex flex-col overflow-hidden rounded-[18px] bg-background p-4 text-left shadow-[0_40px_70px_-25px_rgba(23,23,25,0.45),0_0_0_1px_rgba(23,23,25,0.08)] [backface-visibility:hidden] sm:p-5">
                 <div className="mx-auto h-2 w-12 rounded-full bg-card shadow-[inset_0_1px_2px_rgba(0,0,0,0.25)]" />
-                <div className="mt-3 flex items-center justify-between font-mono text-[8px] uppercase tracking-[0.18em] text-muted-foreground sm:text-[9px]">
-                  <span>Portfólio / 2026</span>
-                  <span>Nº 092</span>
-                </div>
                 <img
                   src="images/cracha-foto.webp"
                   alt="Foto da Mariana Cardoso"
                   draggable={false}
-                  className="mt-3 aspect-[4/3] w-full rounded-xl object-cover grayscale"
+                  className="mt-3 aspect-[3/4] w-full rounded-xl object-cover object-top grayscale"
                 />
                 <p className="mt-3 text-[20px] font-extrabold leading-none tracking-[-0.03em] sm:text-[24px]">Mariana Cardoso</p>
                 <p className="mt-1.5 text-[11px] font-semibold leading-snug text-foreground/70 sm:text-[12px]">
                   Desenvolvedora
                   <br />Full Stack Júnior
                 </p>
-                <div className="mt-auto flex items-end justify-between pt-2 font-mono text-[8px] uppercase tracking-[0.16em] text-muted-foreground sm:text-[9px]">
-                  <span>Manaus · AM</span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#2563eb]" /> Disponível
-                  </span>
-                </div>
               </div>
 
               {/* VERSO */}
