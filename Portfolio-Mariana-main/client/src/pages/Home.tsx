@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Download, MousePointer2 } from "lucide-react";
-import SocialSections from "@/components/SocialSections";
-import { Palette, SquareCode } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, Linkedin } from "lucide-react";
+import Badge from "@/components/Badge";
+import { SquareCode } from "lucide-react";
 import {
   siDocker, siFigma, siFirebase, siGit, siGithub, siHtml5, siCss, siJavascript, siLinux, siMysql,
   siNotion, siOpenjdk, siPostgresql, siPython, siTrello, siTypescript,
@@ -10,32 +10,18 @@ import {
 const EMAIL = "maryazevedo2036@gmail.com";
 const CV = "curriculo-mariana-cardoso.pdf";
 
-// Medidas da imagem da personagem (px da imagem original) para posicionar os olhos.
-const CHAR = { W: 1856, H: 2304, eyeX: 928, eyeY: 650 };
-const EYES = [
-  { id: "L", box: [700, 598, 156, 104], iris: [48, 3, 98], src: "images/char/iris-L.webp", lid: "images/char/lid-L.webp", mask: "images/char/mask-L.png" },
-  { id: "R", box: [996, 598, 171, 103], iris: [15, 1, 98], src: "images/char/iris-R.webp", lid: "images/char/lid-R.webp", mask: "images/char/mask-R.png" },
-] as const;
-const MAX_X = 12; // quanto a íris anda, em px da imagem original
-const MAX_Y = 3;
 
 const nav = [
   ["sobre", "Sobre"],
-  ["cases", "Social"],
-  ["criacoes", "Criações"],
-  ["projetos", "Sites"],
-  ["administracao", "Administração"],
+  ["projetos", "Projetos"],
   ["experiencia", "Experiência"],
   ["documentos", "Documentos"],
   ["contato", "Contato"],
 ];
 
 
-const nowBuilding = [
-  { title: "Desenvolvimento Web", detail: "Eldorado · Angular" },
-  { title: "Cibersegurança", detail: "Santander · Técnico" },
-  { title: "Sites para empresas", detail: "Projetos · Aberta" },
-];
+// Palavras que se alternam no título do topo.
+const WORDS = ["usam", "entendem", "escolhem"];
 
 const projects = [
   {
@@ -106,30 +92,8 @@ const experiences: { period: string; role: string; company: string; note?: strin
       "Apoio em projetos de desenvolvimento de software",
     ],
   },
-  {
-    period: "2023 – 2025",
-    role: "Design para projetos escolares e acadêmicos",
-    company: "Jornal CMC · PPGCASA · Intergreve · turma de Informática",
-    points: [
-      "Carrosséis de notícia para o jornal da escola",
-      "Série de divulgação das disciplinas do PPGCASA",
-      "Identidade, adesivo e crachá do Intergreve 2024",
-    ],
-  },
 ];
 
-const adminAreas = [
-  {
-    title: "Fiscal e financeiro",
-    company: "MAG Peças e Serviços",
-    items: ["Emissão e conferência de notas fiscais de entrada e saída", "Contas a pagar e a receber", "Fluxo de caixa organizado"],
-  },
-  {
-    title: "Escritório e sistemas",
-    company: "Live Academia",
-    items: ["Arquivo padronizado: 30 min a menos de busca por dia", "Registro de informações em sistemas internos", "Suporte à equipe no uso dos sistemas"],
-  },
-];
 
 const education = [
   { title: "Técnico em Cibersegurança", place: "Santander", period: "2026 – atual" },
@@ -139,8 +103,8 @@ const education = [
   { title: "Atendimento ao público", place: "Fundação Bradesco", period: "Concluído" },
 ];
 
-// Ícones oficiais em uma cor só (simple-icons); VS Code e Canva não estão no pacote, então usam ícones de linha.
-const tools: { name: string; path?: string; Icon?: typeof Palette }[] = [
+// Ícones oficiais em uma cor só (simple-icons); VS Code não está no pacote, então usa ícone de linha.
+const tools: { name: string; path?: string; Icon?: typeof SquareCode }[] = [
   { name: "VS Code", Icon: SquareCode },
   { name: "Git", path: siGit.path },
   { name: "GitHub", path: siGithub.path },
@@ -150,7 +114,6 @@ const tools: { name: string; path?: string; Icon?: typeof Palette }[] = [
   { name: "TypeScript", path: siTypescript.path },
   { name: "Python", path: siPython.path },
   { name: "Java", path: siOpenjdk.path },
-  { name: "Canva", Icon: Palette },
   { name: "Figma", path: siFigma.path },
   { name: "Trello", path: siTrello.path },
   { name: "Notion", path: siNotion.path },
@@ -164,7 +127,6 @@ const tools: { name: string; path?: string; Icon?: typeof Palette }[] = [
 const socials = [
   { label: "LinkedIn", href: "https://linkedin.com/in/mariana-cardoso-b891a734b" },
   { label: "GitHub", href: "https://github.com/iomaris" },
-  { label: "Instagram", href: "https://www.instagram.com/ioomaris" },
   { label: "WhatsApp", href: "https://wa.me/5592993618244" },
 ];
 
@@ -180,7 +142,6 @@ const documents: {
   {
     kind: "Carta de apresentação",
     title: "Quem eu sou e o que me move",
-    detail: "Minha trajetória entre a tecnologia e a administração, e o que me motiva profissionalmente.",
     tab: "carta-de-apresentacao",
     pages: ["documentos/carta-1.webp", "documentos/carta-2.webp"],
     alt: LETTER_TEXT,
@@ -403,89 +364,41 @@ function Marquee({ items, reverse, outline }: { items: string[]; reverse?: boole
   );
 }
 
-function Character() {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const irisRefs = useRef<(HTMLImageElement | null)[]>([]);
-
+// Palavra do título que se apaga e se digita de novo, com cursor piscando.
+function RotatingWord() {
+  const [text, setText] = useState(WORDS[0]);
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0;
-    let lastMove = 0;
-
-    const look = (nx: number, ny: number) => {
-      irisRefs.current.forEach((el) => {
-        if (el) el.style.transform = `translate(${((nx * MAX_X) / 98) * 100}%, ${((ny * MAX_Y) / 98) * 100}%)`;
-      });
-      if (!reduce && wrapRef.current) wrapRef.current.style.transform = `rotate(${nx * 1.2}deg) translateX(${nx * 6}px)`;
+    let i = 0, n = WORDS[0].length, deleting = false, t = 0;
+    const tick = () => {
+      const word = WORDS[i];
+      if (reduce) {
+        i = (i + 1) % WORDS.length;
+        setText(WORDS[i]);
+        t = window.setTimeout(tick, 2600);
+        return;
+      }
+      if (!deleting && n === word.length) {
+        deleting = true;
+        t = window.setTimeout(tick, 1900);
+        return;
+      }
+      if (deleting && n === 0) {
+        deleting = false;
+        i = (i + 1) % WORDS.length;
+      }
+      n += deleting ? -1 : 1;
+      setText(WORDS[i].slice(0, n));
+      t = window.setTimeout(tick, deleting ? 45 : 85);
     };
-
-    const onMove = (e: PointerEvent) => {
-      lastMove = Date.now();
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const r = wrapRef.current?.getBoundingClientRect();
-        if (!r) return;
-        const dx = e.clientX - (r.left + (CHAR.eyeX / CHAR.W) * r.width);
-        const dy = e.clientY - (r.top + (CHAR.eyeY / CHAR.H) * r.height);
-        const dist = Math.hypot(dx, dy) || 1;
-        const pull = Math.min(dist / 260, 1); // cursor perto do rosto = olhar mais centralizado
-        look((dx / dist) * pull, (dy / dist) * pull);
-      });
-    };
-
-    // Sem mouse (celular) ela olha em volta de vez em quando.
-    const idle = window.setInterval(() => {
-      if (reduce || Date.now() - lastMove < 4000) return;
-      const options = [[0, 0], [-0.9, 0.2], [0.9, 0.2], [-0.5, -0.6], [0.6, 0.5]];
-      const [x, y] = options[Math.floor(Math.random() * options.length)];
-      look(x, y);
-    }, 2600);
-
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      cancelAnimationFrame(frame);
-      clearInterval(idle);
-    };
+    t = window.setTimeout(tick, 1900);
+    return () => clearTimeout(t);
   }, []);
-
   return (
-    <div ref={wrapRef} className="relative h-full origin-bottom transition-transform duration-500 ease-out" style={{ aspectRatio: `${CHAR.W} / ${CHAR.H}` }}>
-      <img src="images/char/mariana-3d.webp" alt="Personagem 3D da Mariana segurando um notebook" className="h-full w-full select-none" draggable={false} />
-      {EYES.map((eye, i) => {
-        const [x, y, w, h] = eye.box;
-        const [ix, iy, s] = eye.iris;
-        const mask = `url(${eye.mask})`;
-        return (
-          <div
-            key={eye.id}
-            aria-hidden
-            className="absolute"
-            style={{
-              left: pct(x, CHAR.W),
-              top: pct(y, CHAR.H),
-              width: pct(w, CHAR.W),
-              height: pct(h, CHAR.H),
-              maskImage: mask,
-              WebkitMaskImage: mask,
-              maskSize: "100% 100%",
-              WebkitMaskSize: "100% 100%",
-            }}
-          >
-            <img
-              ref={(el) => {
-                irisRefs.current[i] = el;
-              }}
-              src={eye.src}
-              alt=""
-              className="absolute max-w-none transition-transform duration-150 ease-out"
-              style={{ left: pct(ix, w), top: pct(iy, h), width: pct(s, w) }}
-            />
-            <img src={eye.lid} alt="" className="absolute inset-0 h-full w-full" />
-          </div>
-        );
-      })}
-    </div>
+    <span aria-hidden className="whitespace-nowrap text-[#2563eb]">
+      {text}
+      <span className="caret ml-0.5 inline-block w-[3px] translate-y-[0.08em] bg-current align-baseline" style={{ height: "0.85em" }} />
+    </span>
   );
 }
 
@@ -561,31 +474,54 @@ export default function Home() {
       <CursorRing />
       <div ref={progressRef} className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left scale-x-0 bg-foreground" />
 
-      {/* NAV */}
-      <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4 anim-fade-up" style={delay(500)}>
-        <nav
-          ref={navRef}
-          className="relative flex items-center gap-1 rounded-full bg-white/80 p-1.5 shadow-[0_12px_40px_-12px_rgba(23,23,25,0.25)] backdrop-blur-xl"
-        >
-          <span
-            aria-hidden
-            className="absolute top-1.5 bottom-1.5 rounded-full bg-foreground transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{ left: pill.left, width: pill.width, opacity: pill.show ? 1 : 0 }}
-          />
-          {nav.map(([id, label]) => (
+      {/* TOPO: menu à esquerda, LinkedIn e currículo à direita */}
+      <div className="fixed inset-x-0 top-0 z-50 bg-background/85 backdrop-blur-md anim-fade-up" style={delay(400)}>
+        <div className="container flex items-center justify-between gap-2 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+          <span aria-hidden className="hidden lg:block" />
+          <nav
+            ref={navRef}
+            aria-label="Seções"
+            className="relative flex min-w-0 items-center gap-1 overflow-x-auto rounded-full bg-white/80 p-1.5 shadow-[0_12px_40px_-12px_rgba(23,23,25,0.25)] backdrop-blur-xl [scrollbar-width:none]"
+          >
+            <span
+              aria-hidden
+              className="absolute top-1.5 bottom-1.5 rounded-full bg-foreground transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{ left: pill.left, width: pill.width, opacity: pill.show ? 1 : 0 }}
+            />
+            {nav.map(([id, label]) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                aria-current={active === id ? "true" : undefined}
+                className={`relative z-10 shrink-0 rounded-full px-3 py-2 text-[12px] font-semibold transition-colors duration-300 sm:px-4 sm:text-[13px] ${
+                  active === id ? "text-background" : "text-foreground/60 hover:text-foreground"
+                } ${id === "documentos" ? "hidden md:block" : ""}`}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex shrink-0 items-center justify-end gap-2">
             <a
-              key={id}
-              href={`#${id}`}
-              aria-current={active === id ? "true" : undefined}
-              className={`relative z-10 rounded-full px-3 py-2 text-[12px] font-semibold transition-colors duration-300 sm:px-4 sm:text-[13px] ${
- active === id ? "text-background" : "text-foreground/60 hover:text-foreground"
- } ${id === "experiencia" || id === "administracao" ? "hidden sm:block" : ""}`}
+              href="https://linkedin.com/in/mariana-cardoso-b891a734b"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn da Mariana"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/15 bg-background/80 backdrop-blur transition hover:border-foreground"
             >
-              {label}
+              <Linkedin aria-hidden className="h-4 w-4" />
             </a>
-          ))}
-        </nav>
-      </header>
+            <a
+              href={CV}
+              download={CV_NAME}
+              onClick={downloadCV}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-3 font-mono sm:px-4 text-[11px] font-bold uppercase tracking-[0.12em] text-background transition hover:bg-foreground/85"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden /> <span className="sr-only sm:not-sr-only">Currículo</span>
+            </a>
+          </div>
+        </div>
+      </div>
 
       {/* HERO */}
       <section
@@ -598,90 +534,52 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_circle_at_var(--hx)_var(--hy),rgba(23,23,25,0.06),transparent_70%)]" />
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#f0f0f1_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f1_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_70%)]" />
 
-        <div className="container relative z-20 pt-28 lg:grid lg:min-h-[100dvh] lg:grid-cols-[1fr_auto] lg:items-center lg:pt-0">
-          <div className="max-w-md">
-            <p className="eyebrow anim-fade-up whitespace-nowrap !text-[9px] !tracking-[0.1em] sm:!text-[11px] sm:!tracking-[0.18em]" style={delay(700)}>
-              Social media · Desenvolvedora full stack · Administração
-            </p>
-            <h1 className="mt-5 text-[52px] font-extrabold leading-[0.95] tracking-[-0.045em] md:text-[84px]">
-              <span className="line-mask">
-                <span className="font-light text-muted-foreground" style={delay(800)}>
-                  Oi, eu sou a
-                </span>
-              </span>
-              <span className="line-mask">
-                <span style={delay(920)}>Mariana.</span>
-              </span>
-              <span className="mt-3 ml-1 block w-max -rotate-3 font-['Caveat',cursive] text-[0.42em] font-bold tracking-normal text-[#ff3355] anim-fade-up" style={delay(1050)}>
-                @ioomaris
+        <div className="container relative z-20 flex flex-col-reverse pb-16 lg:grid lg:min-h-[100dvh] lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:pb-16 lg:pt-24">
+          <div className="max-w-xl">
+            <h1 className="text-[40px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[52px] md:text-[64px]">
+              <span className="sr-only">Eu transformo ideias em sites e sistemas que as pessoas usam, entendem e escolhem.</span>
+              <span aria-hidden className="anim-fade-up block" style={delay(850)}>
+                Eu transformo ideias em sites e sistemas que as pessoas <RotatingWord />
               </span>
             </h1>
-            <p className="mt-6 text-xl leading-snug text-muted-foreground anim-fade-up md:text-2xl" style={delay(1100)}>
-              Eu cuido do perfil da sua marca{" "}
-              <strong className="font-extrabold text-foreground">do primeiro post até a resposta no direct</strong>, e construo o site dela.
+            <p className="mt-6 max-w-md text-lg leading-snug text-muted-foreground anim-fade-up md:text-xl" style={delay(1050)}>
+              Desenvolvedora full stack júnior. Crio com React, TypeScript e Firebase,{" "}
+              <strong className="font-extrabold text-foreground">do layout ao banco de dados</strong>, e coloco tudo no ar.
             </p>
-            <div className="mt-9 flex flex-wrap items-center gap-6 anim-fade-up" style={delay(1250)}>
+            <div className="mt-9 flex flex-wrap items-center gap-4 anim-fade-up" style={delay(1200)}>
               <Magnetic>
-                <a href="#contato" className="btn-dark">
-                  <span>Fale comigo</span>
+                <a href="#projetos" className="btn-dark">
+                  <span>Ver trabalhos</span>
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
                     <ArrowRight className="h-4 w-4" />
                   </span>
                 </a>
               </Magnetic>
-              <a href="#cases" className="link-line pb-1 text-sm font-semibold">
-                Ver trabalhos
+              <a href="#sobre" className="rounded-full border border-foreground/20 px-6 py-3.5 text-sm font-bold transition hover:border-foreground">
+                Sobre mim
               </a>
             </div>
-          </div>
-
-          <aside className="hidden w-60 space-y-5 text-right lg:block">
-            {nowBuilding.map((item, i) => (
-              <div key={item.title} className="flex items-center justify-end gap-4 anim-fade-up" style={delay(1380 + i * 90)}>
-                <div>
-                  <p className="text-[15px] font-bold">{item.title}</p>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{item.detail}</p>
-                </div>
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-foreground/40" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-foreground" />
-                </span>
-              </div>
-            ))}
-            <p className="flex items-center justify-end gap-2 pt-6 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground anim-fade-up" style={delay(1700)}>
-              <MousePointer2 className="h-3 w-3 -scale-x-100" /> Mexa o cursor para dizer oi
+            <p className="mt-8 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground anim-fade-up" style={delay(1400)}>
+              <span className="h-1.5 w-1.5 rounded-full bg-foreground/50" />
+              <span className="hidden sm:inline">Arraste o crachá · Clique para virar</span>
+              <span className="sm:hidden">Toque no crachá para virar</span>
             </p>
-          </aside>
-        </div>
-
-        <div className="pointer-events-none relative z-10 mx-auto mt-4 h-[62vh] w-max max-w-full lg:absolute lg:bottom-0 lg:left-1/2 lg:mt-0 lg:h-[88vh] lg:-translate-x-1/2">
-          {/* anéis girando atrás da personagem */}
-          <div className="absolute left-1/2 top-[30%] -z-10 aspect-square w-[115%] -translate-x-1/2 -translate-y-1/2" aria-hidden>
-            <div className="spin-slow absolute inset-0 rounded-full border-dashed" />
-            <div className="spin-slower absolute inset-[12%] rounded-full" />
-            <div className="absolute inset-[26%] rounded-full bg-[radial-gradient(circle,#f3f3f4,transparent_70%)]" />
           </div>
-          <div className="anim-rise-in h-full">
-            <Character />
+
+          {/* crachá pendurado a partir do topo da tela */}
+          <div className="relative -mx-4 mb-6 h-[62vh] min-h-[560px] pt-16 anim-fade-up sm:h-[62vh] lg:mx-0 lg:mb-0 lg:h-[100dvh] lg:self-start lg:pt-0" style={delay(300)}>
+            <div className="relative h-full lg:absolute lg:inset-x-0 lg:top-0 lg:h-[82%]">
+              <Badge />
+            </div>
           </div>
         </div>
 
-        <a
-          href="#cases"
-          className="absolute bottom-8 left-5 z-20 hidden items-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground transition hover:text-foreground sm:left-10 lg:flex anim-fade-up"
-          style={delay(1800)}
-        >
-          <span className="relative h-10 w-px overflow-hidden bg-border">
-            <span className="absolute inset-x-0 top-0 h-1/2 animate-[scroll-cue_1.8s_ease-in-out_infinite] bg-foreground" />
-          </span>
-          Role para ver
-        </a>
       </section>
 
       {/* FAIXA */}
-      <section className="py-6" aria-label="Áreas de atuação">
-        <Marquee items={["Gestão de perfis", "Carrosséis", "Sites empresariais", "Atendimento no direct", "Stories"]} />
-        <Marquee items={["Canva", "Figma", "Copy", "Anúncios", "HTML", "CSS", "JavaScript"]} reverse outline />
+      <section className="py-6" aria-label="O que eu faço">
+        <Marquee items={["Sites empresariais", "Sistemas web", "Front-end", "Back-end", "Banco de dados"]} />
+        <Marquee items={["React", "TypeScript", "JavaScript", "Firebase", "SQL", "Java", "Git"]} reverse outline />
       </section>
 
       {/* SOBRE */}
@@ -690,27 +588,24 @@ export default function Home() {
           <SectionHead n="01 / Sobre" title="Sobre mim" />
           <div>
             <p className="reveal text-3xl font-light leading-[1.2] tracking-[-0.02em] md:text-5xl">
-              Cresci vendo minha família empreender. Por isso <strong className="font-extrabold">eu escrevo para quem compra, não para quem curte.</strong>
+              Cresci vendo minha família empreender. Por isso <strong className="font-extrabold">eu programo pensando em quem vai usar.</strong>
             </p>
             <div className="mt-10 grid gap-6 text-[15px] leading-relaxed text-muted-foreground md:grid-cols-2">
               <p className="reveal" style={vars({ "--d": "100ms" })}>
-                Aprendi cedo como um negócio funciona por dentro: o cliente que liga, a papelada, o caixa. Hoje uso isso no Instagram das empresas. Antes de criar, eu entendo o que a loja vende e o que o cliente pergunta.
+                Aprendi cedo como um negócio funciona por dentro: o cliente que liga, a papelada, o caixa. Trabalhei com notas fiscais e rotinas de escritório, então antes de escrever código eu entendo o problema que o sistema precisa resolver.
               </p>
               <p className="reveal" style={vars({ "--d": "200ms" })}>
-                Sou técnica em Informática pelo IFAM e sigo estudando desenvolvimento web e cibersegurança. Essa mistura me deixa cuidar do perfil, do site e do atendimento sem que nada fique desencontrado.
+                Sou técnica em Informática pelo IFAM e já entreguei sites para empresas reais, um sistema financeiro e um TCC nota 10. Hoje estudo Full Stack com Angular no Eldorado e Cibersegurança no Santander.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SOCIAL MEDIA: destaques, cases, criações e processo */}
-      <SocialSections />
-
       {/* PROJETOS */}
       <section id="projetos" className="bg-card py-24 md:py-32">
         <div className="container grid gap-12 lg:grid-cols-[300px_1fr] lg:gap-24">
-          <SectionHead n="05 / Sites" title="Sites" />
+          <SectionHead n="" title="Projetos" />
           <ol>
             {projects.map((p, i) => (
               <li key={p.title} className="reveal-row grid gap-8 py-12 first:pt-0 md:grid-cols-[0.9fr_1.3fr] md:items-center md:gap-12">
@@ -746,30 +641,6 @@ export default function Home() {
               </li>
             ))}
           </ol>
-        </div>
-      </section>
-
-      {/* ADMINISTRAÇÃO */}
-      <section id="administracao" className="py-24 md:py-32">
-        <div className="container grid gap-12 lg:grid-cols-[1fr] xl:grid-cols-[400px_1fr] xl:gap-16">
-          <SectionHead n="" title="Administração" />
-          <div className="grid gap-12 md:grid-cols-2 md:gap-10">
-            {adminAreas.map((a, i) => (
-              <div key={a.title} className="reveal" style={vars({ "--d": `${i * 100}ms` })}>
-                <span className="font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
-                <h3 className="mt-4 text-2xl font-extrabold tracking-[-0.02em]">{a.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{a.company}</p>
-                <ul className="mt-6 space-y-3 text-[15px] leading-relaxed text-foreground/80">
-                  {a.items.map((it) => (
-                    <li key={it} className="flex gap-3">
-                      <span className="mt-[0.7em] h-px w-3 shrink-0 bg-foreground/40" />
-                      {it}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 

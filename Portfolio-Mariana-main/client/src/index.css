@@ -179,9 +179,9 @@
       transform: translateX(-50%);
     }
   }
+  /* cinza sólido: o contorno (text-stroke) desenhava as curvas internas da fonte variável */
   .text-outline {
-    color: transparent;
-    -webkit-text-stroke: 1px #171719;
+    color: #c4c4c8;
   }
 
   /* ---------- círculos girando atrás da personagem ---------- */
@@ -269,5 +269,20 @@
       clip-path: none;
       transition: none;
     }
+  }
+}
+
+/* cursor piscando da palavra que muda no título */
+.caret {
+  animation: caret-blink 1s steps(1) infinite;
+}
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
   }
 }
