@@ -14,7 +14,7 @@ const CV = "curriculo-mariana-cardoso.pdf";
 const nav = [
   ["sobre", "Sobre"],
   ["projetos", "Projetos"],
-  ["jornada", "Jornada"],
+  ["experiencia", "Experiência"],
   ["documentos", "Documentos"],
   ["contato", "Contato"],
 ];
@@ -68,54 +68,39 @@ const projects = [
   },
 ];
 
-// Linha do tempo "Minha jornada": do primeiro código até hoje.
-const journey: { year: string; title: string; place: string; text: string; metric?: string; href?: string }[] = [
+const experiences: { period: string; role: string; company: string; note?: string; points: string[] }[] = [
   {
-    year: "2023",
-    title: "Comecei o Técnico em Informática",
-    place: "IFAM · Campus Manaus Centro",
-    text: "Meu primeiro jogo foi um Pac-Man no terminal, em C, com ponteiros, funções e matrizes.",
+    period: "abr. – out. 2026",
+    role: "Assistente fiscal e social media",
+    company: "MAG Peças e Serviços",
+    points: [
+      "Gestão do Instagram: pauta, artes, legendas e publicação",
+      "Atendimento a clientes no direct e no WhatsApp",
+      "Redesign do catálogo de peças Cummins e atualização do site",
+      "Emissão e conferência de notas fiscais, contas a pagar e a receber",
+    ],
   },
   {
-    year: "2024",
-    title: "Primeiro sistema em Java",
-    place: "IFAM · trabalho interdisciplinar",
-    text: "Calendário acadêmico com login, cadastro de professores e estudantes, avisos, atividades e provas, usando Programação Orientada a Objetos.",
+    period: "jul. 2025 – abr. 2026",
+    role: "Auxiliar de escritório",
+    company: "Live Academia",
+    points: [
+      "Rotinas administrativas com Word, Excel e sistemas internos",
+      "Padronização do arquivamento: buscas ~30 min mais rápidas por dia",
+      "Atendimento e suporte interno sobre uso de sistemas",
+      "Relatórios e organização de dados operacionais",
+      "Apoio em projetos de desenvolvimento de software",
+    ],
   },
   {
-    year: "2025",
-    title: "Pesquisa e TCC",
-    place: "IFAM",
-    text: "Iniciação Científica (PIBIC) com coleta e análise de dados. No TCC, criei o AlphaEdu, um sistema para estudantes com Firebase.",
-    metric: "Nota 10 no TCC · 9,8 na pesquisa",
-    href: "#projetos",
-  },
-  {
-    year: "2025",
-    title: "Auxiliar de Escritório",
-    place: "Live Academia",
-    text: "Suporte à equipe no uso dos sistemas, relatórios em Excel e apoio em projetos de desenvolvimento de software.",
-    metric: "Buscas no arquivo ~30 min mais rápidas por dia",
-  },
-  {
-    year: "2026",
-    title: "Assistente Fiscal",
-    place: "MAG Peças e Serviços",
-    text: "Atualizei o site da empresa e o catálogo de peças Cummins, além de emitir notas fiscais. Vi de perto como um sistema ajuda (ou atrapalha) o dia a dia.",
-  },
-  {
-    year: "2026",
-    title: "Sites e sistemas para clientes",
-    place: "Projetos próprios",
-    text: "Entreguei o site da Pioneira Andaimes, o da Integral Refrigeração e o sistema financeiro do Condomínio Bromélia.",
-    metric: "3 projetos no ar para clientes reais",
-    href: "#projetos",
-  },
-  {
-    year: "Hoje",
-    title: "Full Stack e Cibersegurança",
-    place: "Eldorado · Santander",
-    text: "Estudo Desenvolvimento Web Full Stack com Angular e o Técnico em Cibersegurança. Disponível para início imediato.",
+    period: "2023 – 2025",
+    role: "Design para projetos escolares e acadêmicos",
+    company: "Jornal CMC · PPGCASA · Intergreve · turma de Informática",
+    points: [
+      "Carrosséis de notícia para o jornal da escola",
+      "Série de divulgação das disciplinas do PPGCASA",
+      "Identidade, adesivo e crachá do Intergreve 2024",
+    ],
   },
 ];
 
@@ -167,7 +152,6 @@ const documents: {
   {
     kind: "Carta de apresentação",
     title: "Quem eu sou e o que me move",
-    detail: "Minha trajetória entre a tecnologia e a administração, e o que me motiva profissionalmente.",
     tab: "carta-de-apresentacao",
     pages: ["documentos/carta-1.webp", "documentos/carta-2.webp"],
     alt: LETTER_TEXT,
@@ -434,7 +418,8 @@ export default function Home() {
   const [pill, setPill] = useState({ left: 0, width: 0, show: false });
   const progressRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
-  const railRef = useRef<HTMLOListElement>(null);
+  const expRef = useRef<HTMLDivElement>(null);
+  const expLineRef = useRef<HTMLDivElement>(null);
 
   // Rolagem: seção ativa no menu, barra de progresso e linha da experiência.
   useEffect(() => {
@@ -448,6 +433,11 @@ export default function Home() {
       setActive(atBottom ? "contato" : current);
       const max = document.body.scrollHeight - innerHeight;
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      const ex = expRef.current?.getBoundingClientRect();
+      if (ex && expLineRef.current) {
+        const p = Math.min(Math.max((innerHeight * 0.6 - ex.top) / ex.height, 0), 1);
+        expLineRef.current.style.transform = `scaleY(${p})`;
+      }
     };
     onScroll();
     addEventListener("scroll", onScroll, { passive: true });
@@ -708,69 +698,35 @@ export default function Home() {
         </div>
       </section>
 
-      {/* MINHA JORNADA: título em cima e linha do tempo na horizontal */}
-      <section id="jornada" className="py-24 md:py-32">
-        <div className="container">
-          <div className="reveal flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <h2 className="text-[clamp(36px,4vw,56px)] font-black leading-[1.02] tracking-[-0.03em]">Minha jornada</h2>
-              <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">2023 → hoje</p>
-            </div>
-            <div className="flex gap-2">
-              {[["Anterior", -1, "←"], ["Próximo", 1, "→"]].map(([label, dir, arrow]) => (
-                <button
-                  key={label as string}
-                  type="button"
-                  aria-label={`${label} da jornada`}
-                  onClick={() => railRef.current?.scrollBy({ left: (dir as number) * 340, behavior: "smooth" })}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-foreground/20 text-lg transition hover:border-foreground hover:bg-foreground hover:text-background"
-                >
-                  {arrow}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <ol
-            ref={railRef}
-            tabIndex={0}
-            aria-label="Linha do tempo"
-            onKeyDown={(e) => {
-              if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                e.preventDefault();
-                railRef.current?.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * 340, behavior: "smooth" });
-              }
-            }}
-            className="reveal relative mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-6 outline-none [scrollbar-width:thin] focus-visible:ring-2 focus-visible:ring-foreground"
-          >
-            {journey.map((j) => (
-              <li key={j.title} className="relative w-[min(300px,80vw)] shrink-0 snap-start">
-                {/* trilho: linha que liga um ponto ao próximo */}
-                <div className="relative flex h-6 items-center">
-                  <span className="absolute left-0 right-[-20px] top-1/2 h-px bg-border" />
-                  <span className="relative h-3 w-3 rounded-full bg-[#2563eb] ring-4 ring-background" />
-                  <span className="relative ml-3 bg-background pr-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#2563eb]">{j.year}</span>
-                </div>
-                <article className="mt-4 flex h-[calc(100%-2.5rem)] flex-col rounded-2xl bg-card p-6 transition-transform duration-500 hover:-translate-y-1">
-                  <h3 className="text-xl font-extrabold leading-tight tracking-[-0.02em]">{j.title}</h3>
-                  <p className="mt-1 text-sm font-semibold text-foreground/60">{j.place}</p>
-                  <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{j.text}</p>
-                  {(j.metric || j.href) && (
-                    <div className="mt-auto flex flex-wrap items-center gap-3 pt-4">
-                      {j.metric && (
-                        <span className="rounded-lg bg-foreground px-3 py-1.5 text-[12px] font-bold leading-snug text-background">{j.metric}</span>
-                      )}
-                      {j.href && (
-                        <a href={j.href} className="link-line pb-0.5 text-sm font-semibold">
-                          Ver projeto →
-                        </a>
-                      )}
-                    </div>
+      {/* EXPERIÊNCIA */}
+      <section id="experiencia" className="py-24 md:py-32">
+        <div className="container grid gap-12 lg:grid-cols-[300px_1fr] lg:gap-24">
+          <SectionHead n="07 / Experiência" title="Onde eu já estive" />
+          <div ref={expRef} className="relative pl-8">
+            <div className="absolute left-0 top-2 bottom-2 w-px bg-border" />
+            <div ref={expLineRef} className="absolute left-0 top-2 bottom-2 w-px origin-top scale-y-0 bg-foreground" />
+            {experiences.map((e, i) => (
+              <article key={e.company} className="reveal relative pb-14 last:pb-0" style={vars({ "--d": `${i * 80}ms` })}>
+                <span className="absolute -left-8 top-1.5 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-foreground ring-1 ring-foreground" />
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">{e.period}</p>
+                <h3 className="mt-2 text-2xl font-extrabold tracking-[-0.02em] md:text-3xl">{e.role}</h3>
+                <p className="mt-1 flex flex-wrap items-center gap-3 text-[15px] text-foreground/70">
+                  {e.company}
+                  {e.note && (
+                    <span className="rounded-full bg-background px-3 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">{e.note}</span>
                   )}
-                </article>
-              </li>
+                </p>
+                <ul className="mt-4 space-y-2 text-[15px] leading-relaxed text-muted-foreground">
+                  {e.points.map((pt) => (
+                    <li key={pt} className="flex gap-3">
+                      <span className="mt-[0.6em] h-px w-3 shrink-0 bg-foreground/40" />
+                      {pt}
+                    </li>
+                  ))}
+                </ul>
+              </article>
             ))}
-          </ol>
+          </div>
         </div>
       </section>
 
