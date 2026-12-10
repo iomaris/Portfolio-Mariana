@@ -476,15 +476,16 @@ export default function Home() {
 
       {/* TOPO: menu à esquerda, LinkedIn e currículo à direita */}
       <div className="fixed inset-x-0 top-0 z-50 bg-background/85 backdrop-blur-md anim-fade-up" style={delay(400)}>
-        <div className="container flex items-center justify-between gap-2 py-3">
+        <div className="container flex items-center justify-between gap-2 py-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
+          <span aria-hidden className="hidden lg:block" />
           <nav
             ref={navRef}
             aria-label="Seções"
-            className="relative -ml-1.5 flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-foreground p-1.5 [scrollbar-width:none] sm:gap-1"
+            className="relative flex min-w-0 items-center gap-1 overflow-x-auto rounded-full bg-white/80 p-1.5 shadow-[0_12px_40px_-12px_rgba(23,23,25,0.25)] backdrop-blur-xl [scrollbar-width:none]"
           >
             <span
               aria-hidden
-              className="absolute top-1.5 bottom-1.5 rounded-full bg-background transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              className="absolute top-1.5 bottom-1.5 rounded-full bg-foreground transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
               style={{ left: pill.left, width: pill.width, opacity: pill.show ? 1 : 0 }}
             />
             {nav.map(([id, label]) => (
@@ -492,15 +493,15 @@ export default function Home() {
                 key={id}
                 href={`#${id}`}
                 aria-current={active === id ? "true" : undefined}
-                className={`relative z-10 shrink-0 rounded-full px-2.5 py-2 text-[11px] font-bold uppercase tracking-[0.04em] transition-colors duration-300 sm:px-4 sm:text-[12px] ${
-                  active === id ? "text-foreground" : "text-background/65 hover:text-background"
+                className={`relative z-10 shrink-0 rounded-full px-3 py-2 text-[12px] font-semibold transition-colors duration-300 sm:px-4 sm:text-[13px] ${
+                  active === id ? "text-background" : "text-foreground/60 hover:text-foreground"
                 } ${id === "documentos" ? "hidden md:block" : ""}`}
               >
                 {label}
               </a>
             ))}
           </nav>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center justify-end gap-2">
             <a
               href="https://linkedin.com/in/mariana-cardoso-b891a734b"
               target="_blank"
