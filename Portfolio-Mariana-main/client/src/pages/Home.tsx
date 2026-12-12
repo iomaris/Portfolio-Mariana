@@ -765,6 +765,31 @@ export default function Home() {
         </div>
       </section>
 
+      {/* DESIGN E SOCIAL MEDIA */}
+      <section id="design" className="bg-card py-24 md:py-32">
+        <div className="container grid gap-12 lg:grid-cols-[300px_1fr] lg:gap-24">
+          <SectionHead n="" title="Design e social media" />
+          <a
+            href="https://mariana-portfolio-social-media.vercel.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="reveal group grid gap-8 md:grid-cols-[1.4fr_0.8fr] md:items-center md:gap-12"
+          >
+            <div className="overflow-hidden rounded-[18px] border border-foreground/10 shadow-[0_30px_60px_-20px_rgba(23,23,25,0.25)]">
+              <img src="img/portfolio-design.webp" alt="Página inicial do portfólio de design e social media de Mariana" loading="lazy" className="block w-full transition-transform duration-700 group-hover:scale-[1.03]" />
+            </div>
+            <div>
+              <p className="text-[15px] leading-relaxed text-muted-foreground">
+                Além de código, eu crio identidades visuais, posts, carrosséis e feeds para marcas. Esse trabalho tem um portfólio só dele.
+              </p>
+              <span className="link-line mt-6 inline-flex items-center gap-1 pb-1 text-sm font-semibold">
+                Ver portfólio de design <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </div>
+          </a>
+        </div>
+      </section>
+
       {/* CONTATO */}
       <section id="contato" className="relative overflow-hidden bg-foreground py-28 text-background md:py-40">
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.05)_1px,transparent_1px)] bg-[size:72px_72px] [mask-image:radial-gradient(ellipse_at_70%_30%,black,transparent_70%)]" />
