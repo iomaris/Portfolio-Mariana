@@ -209,6 +209,7 @@ function LivePreview({ src, gh, title }: { src: string; gh?: string; title: stri
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
   const [doc, setDoc] = useState<string>();
+  const [near, setNear] = useState(false);
   const blocked = inClaude();
 
   useEffect(() => {
@@ -216,12 +217,18 @@ function LivePreview({ src, gh, title }: { src: string; gh?: string; title: stri
     if (!el) return;
     const ro = new ResizeObserver(([e]) => setScale(e.contentRect.width / 1280));
     ro.observe(el);
-    return () => ro.disconnect();
+    // Cada prévia é um site inteiro: só carrega quando chega perto da tela.
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "400px" });
+    io.observe(el);
+    return () => {
+      ro.disconnect();
+      io.disconnect();
+    };
   }, []);
 
   useEffect(() => {
-    if (gh && !blocked) githubSrcDoc(gh).then(setDoc).catch(() => setDoc(undefined));
-  }, [gh, blocked]);
+    if (gh && near && !blocked) githubSrcDoc(gh).then(setDoc).catch(() => setDoc(undefined));
+  }, [gh, near, blocked]);
 
   return (
     <div ref={boxRef} className="relative aspect-[16/10] overflow-hidden bg-card">
@@ -234,7 +241,7 @@ function LivePreview({ src, gh, title }: { src: string; gh?: string; title: stri
           </span>
           <span className="font-mono text-[10px] text-muted-foreground">Prévia ao vivo no site publicado</span>
         </div>
-      ) : (
+      ) : near && (
         <iframe
           {...(gh ? { srcDoc: doc ?? "", sandbox: "allow-scripts" } : { src })}
           title={`Prévia ao vivo do site ${title}`}
