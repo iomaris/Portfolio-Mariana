@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help Desk · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .tk{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;transition:background .2s}
+  .tk:hover{background:var(--soft)}
+  .tk:last-child{border:0}
+  .pri{width:8px;height:38px;border-radius:9px;background:var(--line)}
+  .pri.alta{background:var(--ink)}.pri.media{background:#8f8f96}
+  .sla{width:110px}
+  .sla small{font-size:11px;color:var(--muted)}
+  .msg{padding:12px 14px;border-radius:14px;background:var(--soft);margin-bottom:8px;font-size:14px}
+  .msg.agente{background:var(--ink);color:var(--bg);margin-left:24px}
+  .msg small{display:block;font-size:11px;opacity:.6;margin-bottom:4px}
+  .num{font-family:Plex,monospace;font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Help Desk</h1>
+    <span class="tag mono"><i></i>PHP</span>
+  </header>
+  <section class="grid g4" id="stats"></section>
+  <div class="row between in-up" style="--i:5;margin:16px 0 10px">
+    <div class="seg" id="f"><button data-v="abertos" class="on">Abertos</button><button data-v="resolvidos">Resolvidos</button><button data-v="todos">Todos</button></div>
+    <button class="btn" id="novo">+ Novo chamado</button>
+  </div>
+  <section class="card in-up" style="--i:6;padding:0;overflow:hidden" id="list"></section>
+</main>
+
+<script type="module">
+import { $, esc, uid, store, toast, sheet, seg, countUp } from "../_ui/ui.js";
+
+const SLA_H = { alta: 4, media: 24, baixa: 72 }, PRI = { alta: "Alta", media: "Média", baixa: "Baixa" };
+const ST = ["Aberto", "Em andamento", "Resolvido"];
+const h = 36e5, agora = () => Date.now();
+const db = store("helpdesk", () => [
+  ["Impressora do financeiro não imprime", "alta", 1, 3, "Paula · Financeiro"], ["Sem acesso à VPN", "alta", 0, 1, "Rui · Comercial"],
+  ["Pedido de novo monitor", "baixa", 0, 30, "Ana · Design"], ["E-mail não sincroniza no celular", "media", 1, 10, "Caio · RH"], ["Senha do sistema expirada", "media", 2, 50, "Lia · Atendimento"],
+].map(([titulo, pri, st, horas, autor], i) => ({ id: uid(), n: 1201 + i, titulo, pri, st, autor, aberto: agora() - horas * h, resolvido: st === 2 ? agora() - (horas - 6) * h : null,
+  msgs: [{ de: autor.split(" ·")[0], txt: "Abri o chamado, podem verificar?", t: agora() - horas * h }, ...(st ? [{ de: "Suporte", agente: true, txt: "Recebido, já estamos olhando.", t: agora() - (horas - 0.5) * h }] : [])] })));
+let f = "abertos";
+
+function sla(t) {
+  if (t.st === 2) return `<span class="chip">Resolvido</span>`;
+  const total = SLA_H[t.pri] * h, resta = t.aberto + total - agora(), pct = Math.max(0, Math.min(100, (1 - resta / total) * 100));
+  const txt = resta <= 0 ? "SLA estourado" : resta < h ? `${Math.ceil(resta / 6e4)} min` : `${Math.floor(resta / h)} h restantes`;
+  return `<div class="sla"><div class="bar"><i style="--w:${pct}%;${resta <= 0 ? "" : pct > 75 ? "" : "background:#8f8f96"}"></i></div><small>${txt}</small></div>`;
+}
+
+function render() {
+  const all = db.get();
+  $("#stats").innerHTML ||= ["Abertos", "Em andamento", "Fora do SLA", "Resolvidos"].map((l, i) => `<div class="card stat in-up" style="--i:${i + 1}"><span class="mono">${l}</span><b data-k="${i}">0</b></div>`).join("");
+  [all.filter((t) => t.st === 0).length, all.filter((t) => t.st === 1).length, all.filter((t) => t.st < 2 && t.aberto + SLA_H[t.pri] * h < agora()).length, all.filter((t) => t.st === 2).length].forEach((v, i) => countUp($(`[data-k="${i}"]`), v));
+  const order = { alta: 0, media: 1, baixa: 2 };
+  const list = all.filter((t) => (f === "abertos" ? t.st < 2 : f === "resolvidos" ? t.st === 2 : true)).sort((a, b) => a.st - b.st || order[a.pri] - order[b.pri] || a.aberto - b.aberto);
+  $("#list").innerHTML = list.map((t, i) => `<button class="tk in-up" style="--i:${i}" data-id="${t.id}"><span class="pri ${t.pri}" title="Prioridade ${PRI[t.pri]}"></span>
+    <span><span class="num">#${t.n}</span> <b>${esc(t.titulo)}</b><div class="muted" style="font-size:13px">${esc(t.autor)} · <span class="chip out" style="height:20px">${ST[t.st]}</span></div></span>${sla(t)}</button>`).join("")
+    || `<div class="empty"><b>Nenhum chamado</b>Fila vazia por aqui.</div>`;
+}
+
+function abrir(t) {
+  const corpo = () => {
+    const x = db.get().find((y) => y.id === t.id);
+    return `<p class="num" style="margin-bottom:6px">#${x.n} · prioridade ${PRI[x.pri]}</p><div class="seg" id="st" style="margin-bottom:16px">${ST.map((s, i) => `<button data-v="${i}" class="${i === x.st ? "on" : ""}">${s}</button>`).join("")}</div>
+      <div id="msgs">${x.msgs.map((m) => `<div class="msg ${m.agente ? "agente" : ""} pop"><small>${esc(m.de)} · ${new Date(m.t).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</small>${esc(m.txt)}</div>`).join("")}</div>
+      <form class="stack" style="margin-top:12px"><textarea class="in" name="txt" placeholder="Responder" required></textarea><button class="btn">Enviar resposta</button></form>`;
+  };
+  sheet(t.titulo, `<div id="tb">${corpo()}</div>`, (el) => {
+    const bind = () => {
+      seg($("#st", el), (v) => { db.set(db.get().map((y) => (y.id === t.id ? { ...y, st: Number(v), resolvido: v === "2" ? agora() : null } : y))); render(); toast(`Status: ${ST[v]}`); });
+      $("form", el).onsubmit = (e) => {
+        e.preventDefault();
+        const txt = new FormData(e.target).get("txt").trim(); if (!txt) return;
+        db.set(db.get().map((y) => (y.id === t.id ? { ...y, st: y.st === 0 ? 1 : y.st, msgs: [...y.msgs, { de: "Suporte", agente: true, txt, t: agora() }] } : y)));
+        $("#tb", el).innerHTML = corpo(); bind(); render();
+      };
+    };
+    bind();
+  });
+}
+
+$("#list").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) abrir(db.get().find((t) => t.id === b.dataset.id)); };
+$("#novo").onclick = () => sheet("Novo chamado", `<form class="stack"><label class="field"><span>Assunto</span><input class="in" name="titulo" required></label>
+  <label class="field"><span>Descrição</span><textarea class="in" name="desc" required></textarea></label>
+  <div class="grid g2"><label class="field"><span>Prioridade</span><select class="in" name="pri"><option value="baixa">Baixa · 72 h</option><option value="media" selected>Média · 24 h</option><option value="alta">Alta · 4 h</option></select></label><label class="field"><span>Seu nome</span><input class="in" name="autor" required></label></div>
+  <button class="btn">Abrir chamado</button></form>`, (el, close) => ($("form", el).onsubmit = (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target)), n = Math.max(...db.get().map((t) => t.n)) + 1;
+    db.set([{ id: uid(), n, titulo: d.titulo.trim(), pri: d.pri, st: 0, autor: d.autor.trim(), aberto: agora(), resolvido: null, msgs: [{ de: d.autor.trim(), txt: d.desc.trim(), t: agora() }] }, ...db.get()]);
+    close(); render(); toast(`Chamado #${n} aberto`);
+  }));
+seg($("#f"), (v) => { f = v; render(); });
+render();
+setInterval(render, 60000);
+</script>
+</body>
+</html>

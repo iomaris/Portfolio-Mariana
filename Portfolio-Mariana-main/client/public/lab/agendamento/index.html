@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agendamento · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .layout{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) 320px}
+  @media (max-width:880px){.layout{grid-template-columns:minmax(0,1fr)}}
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .day{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 4px;cursor:pointer;text-align:center;transition:all .25s var(--ease)}
+  .day small{display:block;font-size:11px;color:var(--muted);text-transform:capitalize}
+  .day b{font-size:20px}
+  .day.on{background:var(--ink);color:var(--bg);border-color:var(--ink);transform:translateY(-3px)}
+  .day.on small{color:#a1a1aa}
+  .day:disabled{opacity:.35;cursor:not-allowed}
+  .svc{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .svc button{text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;transition:all .2s}
+  .svc button.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .slots{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+  .slot{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-weight:700;cursor:pointer;transition:all .2s}
+  .slot:hover:not(:disabled){border-color:var(--ink)}
+  .slot.on{background:var(--ink);color:var(--bg)}
+  .slot:disabled{background:var(--soft);color:#b4b4ba;text-decoration:line-through;cursor:not-allowed;border-color:transparent}
+  .ap{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .ap:last-child{border:0}
+  .when{text-align:center;border-radius:12px;background:var(--soft);padding:6px 0}
+  .when b{display:block;font-size:16px}.when small{font-size:11px;color:var(--muted)}
+  .check{width:64px;height:64px;margin:6px auto 14px}
+  .check circle{stroke-dasharray:190;stroke-dashoffset:190;animation:draw .6s var(--ease) forwards}
+  .check path{stroke-dasharray:40;stroke-dashoffset:40;animation:draw .4s .5s var(--ease) forwards}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Agendamento</h1>
+    <span class="tag mono"><i></i>Java</span>
+  </header>
+  <div class="layout">
+    <section class="card stack in-up" style="--i:1;gap:18px">
+      <div><span class="mono muted">1 · Serviço</span><div class="svc" id="svc" style="margin-top:8px"></div></div>
+      <div><span class="mono muted">2 · Dia</span><div class="days" id="days" style="margin-top:8px"></div></div>
+      <div><span class="mono muted">3 · Horário</span><div class="slots" id="slots" style="margin-top:8px"></div></div>
+      <button class="btn" id="go" disabled>Continuar</button>
+    </section>
+    <aside class="card in-up" style="--i:2"><h2 style="font-size:16px">Próximos horários</h2><div id="list"></div></aside>
+  </div>
+</main>
+
+<script type="module">
+import { $, $$, esc, uid, store, toast, sheet, today, addDays } from "../_ui/ui.js";
+
+const SERVICOS = [{ id: "corte", nome: "Corte", min: 45, preco: 70 }, { id: "escova", nome: "Escova", min: 30, preco: 50 }, { id: "color", nome: "Coloração", min: 90, preco: 180 }];
+const ABRE = 9 * 60, FECHA = 18 * 60, PASSO = 15;
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const db = store("agenda", () => [
+  { id: uid(), dia: addDays(today(), 1), ini: 10 * 60, svc: "corte", cliente: "Joana Prado" },
+  { id: uid(), dia: addDays(today(), 1), ini: 14 * 60, svc: "color", cliente: "Lia Campos" },
+  { id: uid(), dia: addDays(today(), 2), ini: 9 * 60 + 30, svc: "escova", cliente: "Paula Reis" },
+]);
+const domingo = (d) => new Date(d + "T12:00").getDay() === 0;
+let svc = SERVICOS[0], dia = addDays(today(), domingo(addDays(today(), 1)) ? 2 : 1), ini = null;
+const dur = (id) => SERVICOS.find((s) => s.id === id).min;
+
+// Mesma regra do back-end em Java: dois horários conflitam se os intervalos se sobrepõem.
+const conflita = (d, a, minutos) => db.get().some((x) => x.dia === d && a < x.ini + dur(x.svc) && x.ini < a + minutos);
+
+function renderPicker() {
+  $("#svc").innerHTML = SERVICOS.map((s) => `<button class="${s.id === svc.id ? "on" : ""}" data-s="${s.id}"><b>${s.nome}</b><div class="muted" style="font-size:13px">${s.min} min · R$ ${s.preco}</div></button>`).join("");
+  $("#days").innerHTML = [...Array(7)].map((_, i) => {
+    const d = addDays(today(), i + 1), dd = new Date(d + "T12:00");
+    return `<button class="day ${d === dia ? "on" : ""}" data-d="${d}" ${domingo(d) ? "disabled" : ""}><small>${dd.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "")}</small><b>${dd.getDate()}</b></button>`;
+  }).join("");
+  const slots = [];
+  for (let m = ABRE; m + svc.min <= FECHA; m += PASSO) slots.push(m);
+  $("#slots").innerHTML = slots.map((m, i) => `<button class="slot pop ${m === ini ? "on" : ""}" style="animation-delay:${i * 12}ms" data-m="${m}" ${conflita(dia, m, svc.min) ? "disabled" : ""}>${hm(m)}</button>`).join("");
+  $("#go").disabled = ini == null;
+  $("#go").textContent = ini == null ? "Escolha um horário" : `Agendar ${svc.nome.toLowerCase()} · ${new Date(dia + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} às ${hm(ini)}`;
+}
+
+function renderList() {
+  const list = db.get().filter((x) => x.dia >= today()).sort((a, b) => a.dia.localeCompare(b.dia) || a.ini - b.ini);
+  $("#list").innerHTML = list.map((x, i) => {
+    const dd = new Date(x.dia + "T12:00"), s = SERVICOS.find((s) => s.id === x.svc);
+    return `<div class="ap in-up" style="--i:${i}"><div class="when"><b>${dd.getDate()}</b><small>${dd.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</small></div>
+      <div><b style="font-size:14px">${esc(x.cliente)}</b><div class="muted" style="font-size:12px">${s.nome} · ${hm(x.ini)}–${hm(x.ini + s.min)}</div></div>
+      <button class="icon" data-c="${x.id}" aria-label="Cancelar">✕</button></div>`;
+  }).join("") || `<p class="muted" style="margin-top:8px">Nenhum horário marcado.</p>`;
+}
+
+$("#svc").onclick = (e) => { const b = e.target.closest("[data-s]"); if (!b) return; svc = SERVICOS.find((s) => s.id === b.dataset.s); ini = null; renderPicker(); };
+$("#days").onclick = (e) => { const b = e.target.closest("[data-d]"); if (!b || b.disabled) return; dia = b.dataset.d; ini = null; renderPicker(); };
+$("#slots").onclick = (e) => { const b = e.target.closest("[data-m]"); if (!b || b.disabled) return; ini = Number(b.dataset.m); $$(".slot").forEach((x) => x.classList.toggle("on", x === b)); $("#go").disabled = false; renderPicker(); };
+$("#list").onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; db.set(db.get().filter((x) => x.id !== b.dataset.c)); renderList(); renderPicker(); toast("Horário cancelado"); };
+$("#go").onclick = () => sheet("Seus dados", `<form class="stack"><label class="field"><span>Nome</span><input class="in" name="cliente" required></label><label class="field"><span>WhatsApp</span><input class="in" name="tel" inputmode="tel" placeholder="(00) 00000-0000" required></label><button class="btn">Confirmar</button></form>`,
+  (el, close) => ($("form", el).onsubmit = (e) => {
+    e.preventDefault();
+    if (conflita(dia, ini, svc.min)) { close(); toast("Esse horário acabou de ser ocupado"); ini = null; return renderPicker(); }
+    const cliente = new FormData(e.target).get("cliente").trim();
+    db.set([...db.get(), { id: uid(), dia, ini, svc: svc.id, cliente }]);
+    el.querySelector("form").outerHTML = `<div style="text-align:center"><svg class="check" viewBox="0 0 64 64" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="30"/><path d="M20 33l8 8 16-17"/></svg><b style="font-size:18px">Agendado!</b><p class="muted" style="margin-top:6px">${svc.nome} · ${new Date(dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })} às ${hm(ini)}</p></div>`;
+    ini = null; renderPicker(); renderList(); setTimeout(close, 1800);
+  }));
+renderPicker(); renderList();
+</script>
+</body>
+</html>

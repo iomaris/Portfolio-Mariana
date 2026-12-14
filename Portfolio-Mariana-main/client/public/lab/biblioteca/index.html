@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Biblioteca · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .books{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .book{display:grid;gap:10px;text-align:left;background:none;border:0;padding:0;cursor:pointer}
+  .cover{position:relative;aspect-ratio:2/3;border-radius:6px 12px 12px 6px;padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:inset 6px 0 0 rgba(255,255,255,.12),0 16px 30px -18px rgba(0,0,0,.5);transition:transform .45s var(--ease)}
+  .book:hover .cover{transform:translateY(-6px) rotate(-1.5deg)}
+  .cover b{font-size:17px;line-height:1.1;letter-spacing:-.02em}
+  .cover small{font-size:11px;opacity:.75}
+  .cover::after{content:"";position:absolute;right:-30%;top:40%;width:90%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.18)}
+  .cover.lent{filter:grayscale(1) brightness(1.4)}
+  .badge{position:absolute;top:10px;right:10px;z-index:1;background:var(--surface);color:var(--ink);font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Biblioteca</h1>
+    <span class="tag mono"><i></i>PHP · SQLite</span>
+  </header>
+
+  <div class="row between in-up" style="--i:1;margin-bottom:18px">
+    <div class="seg" id="tab"><button data-v="acervo" class="on">Acervo</button><button data-v="emprestimos">Empréstimos</button></div>
+    <div class="row"><input class="in" id="q" placeholder="Buscar título ou autor" style="width:220px" aria-label="Buscar"><button class="btn" id="add">+ Livro</button></div>
+  </div>
+  <section id="view"></section>
+</main>
+
+<script type="module">
+import { $, esc, uid, store, toast, sheet, seg, today, addDays, dt } from "../_ui/ui.js";
+
+const TONS = ["#18181b", "#3f3f46", "#57534e", "#44403c", "#27272a", "#52525b"];
+const db = store("biblioteca", () => ({
+  livros: [["Dom Casmurro", "Machado de Assis"], ["O Cortiço", "Aluísio Azevedo"], ["Vidas Secas", "Graciliano Ramos"], ["A Hora da Estrela", "Clarice Lispector"],
+    ["Capitães da Areia", "Jorge Amado"], ["Grande Sertão: Veredas", "Guimarães Rosa"], ["Iracema", "José de Alencar"], ["Macunaíma", "Mário de Andrade"]]
+    .map(([titulo, autor], i) => ({ id: uid(), titulo, autor, tom: TONS[i % TONS.length] })),
+  emprestimos: [],
+}));
+// dois empréstimos de exemplo, um deles atrasado
+if (!db.get().seeded) {
+  const [a, b] = db.get().livros;
+  db.set({ ...db.get(), seeded: true, emprestimos: [
+    { id: uid(), livro: a.id, leitor: "Marina Souza", saida: addDays(today(), -20), prevista: addDays(today(), -6), devolvido: null },
+    { id: uid(), livro: b.id, leitor: "Rafael Nunes", saida: addDays(today(), -3), prevista: addDays(today(), 11), devolvido: null },
+  ] });
+}
+let tab = "acervo";
+const ativo = (livroId) => db.get().emprestimos.find((e) => e.livro === livroId && !e.devolvido);
+
+function acervo() {
+  const q = $("#q").value.trim().toLowerCase();
+  const list = db.get().livros.filter((l) => (l.titulo + l.autor).toLowerCase().includes(q));
+  $("#view").innerHTML = `<div class="books">${list.map((l, i) => {
+    const e = ativo(l.id);
+    return `<button class="book in-up" style="--i:${i}" data-id="${l.id}">
+      <div class="cover ${e ? "lent" : ""}" style="background:${l.tom}">${e ? `<span class="badge">Emprestado</span>` : ""}<small class="mono">${esc(l.autor.split(" ").at(-1))}</small><b>${esc(l.titulo)}</b></div>
+      <div><b style="font-size:14px">${esc(l.titulo)}</b><div class="muted" style="font-size:13px">${esc(l.autor)}</div></div></button>`;
+  }).join("") || `<div class="empty"><b>Nenhum livro</b>Tente outra busca.</div>`}</div>`;
+}
+
+function emprestimos() {
+  const L = Object.fromEntries(db.get().livros.map((l) => [l.id, l]));
+  const list = [...db.get().emprestimos].sort((a, b) => !!a.devolvido - !!b.devolvido || a.prevista.localeCompare(b.prevista));
+  $("#view").innerHTML = `<div class="card scroll pop"><table class="table"><thead><tr><th class="mono">Livro</th><th class="mono">Leitor</th><th class="mono">Devolução</th><th></th></tr></thead><tbody>
+    ${list.map((e, i) => {
+      const atraso = !e.devolvido && e.prevista < today();
+      return `<tr class="in-up" style="--i:${i}"><td><b>${esc(L[e.livro]?.titulo ?? "—")}</b></td><td>${esc(e.leitor)}</td>
+        <td>${e.devolvido ? `<span class="chip">Devolvido ${dt(e.devolvido)}</span>` : `<span class="chip ${atraso ? "dark" : "out"}">${atraso ? "Atrasado · " : ""}${dt(e.prevista)}</span>`}</td>
+        <td style="text-align:right">${e.devolvido ? "" : `<button class="btn sm ghost" data-dev="${e.id}">Devolver</button>`}</td></tr>`;
+    }).join("") || `<tr><td colspan="4"><div class="empty"><b>Sem empréstimos</b>Escolha um livro no acervo.</div></td></tr>`}
+  </tbody></table></div>`;
+}
+
+const render = () => (tab === "acervo" ? acervo() : emprestimos());
+
+$("#view").onclick = (e) => {
+  const dev = e.target.closest("[data-dev]");
+  if (dev) {
+    db.set({ ...db.get(), emprestimos: db.get().emprestimos.map((x) => (x.id === dev.dataset.dev ? { ...x, devolvido: today() } : x)) });
+    toast("Devolução registrada"); return render();
+  }
+  const b = e.target.closest(".book"); if (!b) return;
+  const l = db.get().livros.find((x) => x.id === b.dataset.id), emp = ativo(l.id);
+  if (emp) return sheet(l.titulo, `<p class="muted">Com <b style="color:var(--ink)">${esc(emp.leitor)}</b> desde ${dt(emp.saida)}. Devolução prevista: ${dt(emp.prevista)}.</p><div class="sep"></div><button class="btn" data-ret>Registrar devolução</button>`,
+    (el, close) => ($("[data-ret]", el).onclick = () => { db.set({ ...db.get(), emprestimos: db.get().emprestimos.map((x) => (x.id === emp.id ? { ...x, devolvido: today() } : x)) }); close(); render(); toast("Devolução registrada"); }));
+  sheet("Emprestar", `<p style="margin-bottom:16px"><b>${esc(l.titulo)}</b><br><span class="muted">${esc(l.autor)}</span></p>
+    <form class="stack"><label class="field"><span>Leitor</span><input class="in" name="leitor" required></label>
+    <label class="field"><span>Devolver até</span><input class="in" type="date" name="prevista" value="${addDays(today(), 14)}" min="${today()}" required></label>
+    <button class="btn">Confirmar empréstimo</button></form>`, (el, close) => ($("form", el).onsubmit = (ev) => {
+      ev.preventDefault();
+      const f = new FormData(ev.target);
+      db.set({ ...db.get(), emprestimos: [...db.get().emprestimos, { id: uid(), livro: l.id, leitor: f.get("leitor").trim(), saida: today(), prevista: f.get("prevista"), devolvido: null }] });
+      close(); render(); toast("Empréstimo registrado");
+    }));
+};
+
+$("#add").onclick = () => sheet("Novo livro", `<form class="stack"><label class="field"><span>Título</span><input class="in" name="titulo" required></label><label class="field"><span>Autor</span><input class="in" name="autor" required></label><button class="btn">Cadastrar</button></form>`,
+  (el, close) => ($("form", el).onsubmit = (ev) => {
+    ev.preventDefault();
+    const f = new FormData(ev.target), n = db.get().livros.length;
+    db.set({ ...db.get(), livros: [{ id: uid(), titulo: f.get("titulo").trim(), autor: f.get("autor").trim(), tom: TONS[n % TONS.length] }, ...db.get().livros] });
+    close(); tab === "acervo" && render(); toast("Livro cadastrado");
+  }));
+seg($("#tab"), (v) => { tab = v; render(); });
+$("#q").oninput = () => tab === "acervo" && acervo();
+render();
+</script>
+</body>
+</html>

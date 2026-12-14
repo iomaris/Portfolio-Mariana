@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERP · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100svh}
+  @media (max-width:820px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:static!important;height:auto!important;flex-direction:row!important;overflow-x:auto}.side .brand{display:none}}
+  .side{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;gap:4px;padding:20px 14px;background:var(--ink);color:var(--bg)}
+  .brand{font-weight:900;font-size:20px;padding:4px 10px 18px;letter-spacing:-.03em}
+  .side button{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:12px;background:none;color:#a1a1aa;font-weight:700;cursor:pointer;text-align:left;white-space:nowrap;transition:all .2s}
+  .side button:hover{color:var(--bg)}
+  .side button.on{background:#27272a;color:var(--bg)}
+  .side .mono{margin-top:auto;padding:10px 12px;color:#71717a}
+  .content{padding:24px clamp(16px,3vw,32px) 40px}
+  .flow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  @media (max-width:640px){.flow{grid-template-columns:minmax(0,1fr)}}
+  .flow div{padding:14px;border-radius:14px;background:var(--soft);transition:background .4s,color .4s}
+  .flow div.hit{background:var(--ink);color:var(--bg)}
+  .log{display:grid;grid-template-columns:auto 1fr auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .log:last-child{border:0}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" id="nav" aria-label="Módulos">
+    <div class="brand">ERP</div>
+    <button data-v="geral" class="on">◎ Visão geral</button><button data-v="vendas">↗ Vendas</button><button data-v="estoque">▦ Estoque</button><button data-v="fin">$ Financeiro</button><button data-v="users">◉ Usuários</button><button data-v="audit">≡ Auditoria</button>
+    <span class="mono">Go</span>
+  </nav>
+  <main class="content" id="main"></main>
+</div>
+
+<script type="module">
+import { $, $$, esc, uid, store, toast, brl, num, countUp, barChart } from "../_ui/ui.js";
+
+// Os módulos compartilham um único estado: uma venda mexe em estoque, financeiro e auditoria de uma vez (no Go, numa transação).
+const db = store("erp", () => ({
+  produtos: [["Notebook", 12, 4200], ["Monitor 27\"", 20, 1600], ["Teclado", 45, 260], ["Mouse", 60, 120], ["Cadeira", 8, 1350]].map(([nome, qtd, preco]) => ({ id: uid(), nome, qtd, preco })),
+  lanc: [{ id: uid(), desc: "Saldo inicial", valor: 25000, tipo: "receita", t: Date.now() - 864e5 * 7 }, { id: uid(), desc: "Aluguel do galpão", valor: -4800, tipo: "despesa", t: Date.now() - 864e5 * 5 }],
+  users: [["Ana Ribeiro", "Admin"], ["Bruno Costa", "Vendas"], ["Carla Mendes", "Financeiro"], ["Diego Lima", "Estoque"]].map(([nome, papel]) => ({ id: uid(), nome, papel })),
+  audit: [], vendas: [],
+}));
+const PERM = { Admin: ["vendas", "estoque", "fin", "users"], Vendas: ["vendas"], Financeiro: ["fin"], Estoque: ["estoque"] };
+let mod = "geral", quem = db.get().users[0].id;
+const S = () => db.get();
+const me = () => S().users.find((u) => u.id === quem);
+const pode = (m) => PERM[me().papel].includes(m);
+const log = (acao) => ({ id: uid(), user: me().nome, acao, t: Date.now() });
+const hora = (t) => new Date(t).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const head = (t, extra = "") => `<header class="row between in-up" style="margin-bottom:18px"><h1 style="font-size:28px;font-weight:900">${t}</h1><div class="row">${extra}<select class="in" id="quem" style="width:auto" aria-label="Usuário atual">${S().users.map((u) => `<option value="${u.id}" ${u.id === quem ? "selected" : ""}>${esc(u.nome)} · ${u.papel}</option>`).join("")}</select></div></header>`;
+const bloqueado = () => `<div class="card empty pop"><b>Sem permissão</b>${esc(me().papel)} não acessa este módulo.</div>`;
+
+const views = {
+  geral() {
+    const { produtos, lanc, vendas } = S(), caixa = lanc.reduce((s, l) => s + l.valor, 0), estoque = produtos.reduce((s, p) => s + p.qtd * p.preco, 0);
+    return head("Visão geral") + `<section class="grid g4">${[["Caixa", caixa, brl], ["Valor em estoque", estoque, brl], ["Vendas", vendas.length, num], ["Faturado", vendas.reduce((s, v) => s + v.total, 0), brl]].map(([l, v], i) => `<div class="card stat in-up" style="--i:${i}"><span class="mono">${l}</span><b data-c="${v}" data-f="${i === 2 ? "n" : "b"}">0</b></div>`).join("")}</section>
+      <section class="card in-up" style="--i:5;margin-top:14px"><h2 style="font-size:16px;margin-bottom:12px">Estoque por produto</h2><div class="chart" style="max-width:640px">${barChart(produtos.map((p) => ({ l: p.nome, v: p.qtd })))}</div></section>`;
+  },
+  vendas() {
+    if (!pode("vendas")) return head("Vendas") + bloqueado();
+    const { produtos, vendas } = S();
+    return head("Vendas") + `<form class="card row in-up" id="venda"><select class="in" name="pid" style="flex:1;min-width:180px" aria-label="Produto">${produtos.map((p) => `<option value="${p.id}" ${p.qtd ? "" : "disabled"}>${esc(p.nome)} · ${brl(p.preco)} · ${p.qtd} em estoque</option>`).join("")}</select>
+      <input class="in" name="qtd" type="number" min="1" value="1" style="width:90px" aria-label="Quantidade"><button class="btn">Registrar venda</button></form>
+      <div class="flow in-up" style="--i:1" id="flow"><div><span class="mono">Estoque</span><br><b>baixa a quantidade</b></div><div><span class="mono">Financeiro</span><br><b>lança a receita</b></div><div><span class="mono">Auditoria</span><br><b>registra quem vendeu</b></div></div>
+      <section class="card in-up" style="--i:2;margin-top:14px"><table class="table"><thead><tr><th class="mono">Venda</th><th class="mono">Vendedor</th><th class="mono">Total</th></tr></thead><tbody>${[...vendas].reverse().map((v, i) => `<tr class="in-up" style="--i:${i}"><td><b>${v.qtd}× ${esc(v.nome)}</b><div class="muted" style="font-size:12px">${hora(v.t)}</div></td><td>${esc(v.user)}</td><td><b>${brl(v.total)}</b></td></tr>`).join("") || `<tr><td colspan="3"><div class="empty"><b>Nenhuma venda</b>Registre a primeira acima.</div></td></tr>`}</tbody></table></section>`;
+  },
+  estoque() {
+    if (!pode("estoque")) return head("Estoque") + bloqueado();
+    return head("Estoque") + `<section class="card in-up"><table class="table"><thead><tr><th class="mono">Produto</th><th class="mono">Qtd.</th><th class="mono">Preço</th><th></th></tr></thead><tbody>${S().produtos.map((p, i) => `<tr class="in-up" style="--i:${i}"><td><b>${esc(p.nome)}</b></td><td><b>${p.qtd}</b>${p.qtd < 5 ? ` <span class="chip dark">baixo</span>` : ""}</td><td>${brl(p.preco)}</td><td style="text-align:right"><button class="btn sm ghost" data-rep="${p.id}">+10 repor</button></td></tr>`).join("")}</tbody></table></section>`;
+  },
+  fin() {
+    if (!pode("fin")) return head("Financeiro") + bloqueado();
+    const l = S().lanc, rec = l.filter((x) => x.valor > 0).reduce((s, x) => s + x.valor, 0), des = -l.filter((x) => x.valor < 0).reduce((s, x) => s + x.valor, 0);
+    return head("Financeiro") + `<section class="grid g3">${[["Receitas", rec], ["Despesas", des], ["Caixa", rec - des]].map(([t, v], i) => `<div class="card stat in-up" style="--i:${i}"><span class="mono">${t}</span><b data-c="${v}" data-f="b">0</b></div>`).join("")}</section>
+      <section class="card in-up" style="--i:3;margin-top:14px">${[...l].reverse().map((x, i) => `<div class="log in-up" style="--i:${i}"><span class="chip ${x.valor > 0 ? "dark" : ""}">${x.tipo}</span><span>${esc(x.desc)}<div class="muted" style="font-size:12px">${hora(x.t)}</div></span><b class="${x.valor > 0 ? "pos" : ""}">${x.valor > 0 ? "+" : "−"} ${brl(Math.abs(x.valor))}</b></div>`).join("")}</section>`;
+  },
+  users() {
+    if (!pode("users")) return head("Usuários") + bloqueado();
+    return head("Usuários") + `<section class="card in-up"><table class="table"><thead><tr><th class="mono">Nome</th><th class="mono">Papel</th><th class="mono hide-sm">Acessa</th></tr></thead><tbody>${S().users.map((u, i) => `<tr class="in-up" style="--i:${i}"><td><div class="row" style="flex-wrap:nowrap"><span class="av">${esc(u.nome[0])}</span><b>${esc(u.nome)}</b></div></td>
+      <td><select class="in" data-papel="${u.id}" style="height:34px;width:auto" aria-label="Papel de ${esc(u.nome)}">${Object.keys(PERM).map((p) => `<option ${p === u.papel ? "selected" : ""}>${p}</option>`).join("")}</select></td><td class="hide-sm muted" style="font-size:13px">${PERM[u.papel].join(", ").replace("fin", "financeiro")}</td></tr>`).join("")}</tbody></table></section>`;
+  },
+  audit() {
+    return head("Auditoria") + `<section class="card in-up">${[...S().audit].reverse().map((a, i) => `<div class="log in-up" style="--i:${i}"><span class="av" style="width:28px;height:28px;font-size:11px">${esc(a.user[0])}</span><span><b>${esc(a.user)}</b> ${esc(a.acao)}</span><span class="muted" style="font-size:12px">${hora(a.t)}</span></div>`).join("") || `<div class="empty"><b>Sem registros</b>Ações em qualquer módulo aparecem aqui.</div>`}</section>`;
+  },
+};
+
+function render() {
+  $("#main").innerHTML = views[mod]();
+  $$("[data-c]").forEach((el) => countUp(el, Number(el.dataset.c), el.dataset.f === "n" ? (v) => num(v) : brl));
+  $("#quem").onchange = (e) => { quem = e.target.value; render(); toast(`Agora como ${me().nome}`); };
+  $("#venda")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target), s = S(), p = s.produtos.find((x) => x.id === f.get("pid")), q = Math.floor(Number(f.get("qtd")));
+    if (!(q > 0) || q > p.qtd) return toast(`Estoque insuficiente: ${p.qtd} disponíveis`);
+    const total = q * p.preco;
+    db.set({ ...s, produtos: s.produtos.map((x) => (x.id === p.id ? { ...x, qtd: x.qtd - q } : x)),
+      lanc: [...s.lanc, { id: uid(), desc: `Venda: ${q}× ${p.nome}`, valor: total, tipo: "receita", t: Date.now() }],
+      vendas: [...s.vendas, { id: uid(), nome: p.nome, qtd: q, total, user: me().nome, t: Date.now() }],
+      audit: [...s.audit, log(`vendeu ${q}× ${p.nome} (${brl(total)})`)] });
+    render();
+    $$("#flow div").forEach((d, i) => setTimeout(() => { d.classList.add("hit"); setTimeout(() => d.classList.remove("hit"), 900); }, i * 220));
+    toast("Venda registrada nos 3 módulos");
+  });
+  $$("[data-rep]").forEach((b) => (b.onclick = () => {
+    const s = S(), p = s.produtos.find((x) => x.id === b.dataset.rep), custo = Math.round(p.preco * 0.6) * 10;
+    db.set({ ...s, produtos: s.produtos.map((x) => (x.id === p.id ? { ...x, qtd: x.qtd + 10 } : x)), lanc: [...s.lanc, { id: uid(), desc: `Compra: 10× ${p.nome}`, valor: -custo, tipo: "despesa", t: Date.now() }], audit: [...s.audit, log(`repôs 10× ${p.nome}`)] });
+    render(); toast(`+10 ${p.nome} · ${brl(custo)} lançado como despesa`);
+  }));
+  $$("[data-papel]").forEach((sel) => (sel.onchange = () => {
+    const s = S(), u = s.users.find((x) => x.id === sel.dataset.papel);
+    if (u.papel === "Admin" && sel.value !== "Admin" && !s.users.some((x) => x.id !== u.id && x.papel === "Admin")) { sel.value = u.papel; return toast("Precisa ficar ao menos um Admin"); }
+    db.set({ ...s, users: s.users.map((x) => (x.id === u.id ? { ...x, papel: sel.value } : x)), audit: [...s.audit, log(`mudou ${u.nome} para ${sel.value}`)] });
+    render();
+  }));
+}
+
+$("#nav").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; mod = b.dataset.v; $$("#nav button").forEach((x) => x.classList.toggle("on", x === b)); render(); };
+render();
+</script>
+</body>
+</html>

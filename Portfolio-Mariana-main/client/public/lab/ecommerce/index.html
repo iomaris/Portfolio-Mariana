@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E-commerce · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .shop{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .prod{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .4s var(--ease),box-shadow .4s}
+  .prod:hover{transform:translateY(-4px);box-shadow:0 24px 40px -28px rgba(0,0,0,.4)}
+  .ph{aspect-ratio:1;background:var(--soft);display:grid;place-items:center;position:relative}
+  .ph svg{width:52%;transition:transform .6s var(--ease)}
+  .prod:hover .ph svg{transform:scale(1.07) rotate(-3deg)}
+  .ph .chip{position:absolute;left:12px;top:12px}
+  .prod .info{padding:14px;display:grid;gap:10px;flex:1;align-content:space-between}
+  .cartbtn{position:relative}
+  .cartbtn .n{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:900;display:grid;place-items:center;border:2px solid var(--bg)}
+  .bump{animation:bump .4s var(--ease)}
+  @keyframes bump{50%{transform:scale(1.25)}}
+  .fly{position:fixed;z-index:70;width:34px;height:34px;border-radius:50%;background:var(--ink);pointer-events:none;transition:transform .7s cubic-bezier(.5,-.3,.6,1),opacity .7s}
+  .line{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .line .ph{border-radius:12px;width:56px}
+  .qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px}
+  .qty button{width:28px;height:28px;border:0;background:none;cursor:pointer;font-weight:900}
+  .steps{display:flex;gap:6px}
+  .steps i{flex:1;height:4px;border-radius:9px;background:var(--line);transition:background .4s}
+  .steps i.on{background:var(--ink)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Loja</h1>
+    <div class="row"><span class="tag mono hide-sm"><i></i>TypeScript · SQLite</span><button class="btn ghost cartbtn" id="cart">Carrinho<span class="n" id="n">0</span></button></div>
+  </header>
+  <div class="row between in-up" style="--i:1;margin-bottom:16px">
+    <div class="seg" id="cat"><button data-v="" class="on">Tudo</button><button data-v="Casa">Casa</button><button data-v="Escritório">Escritório</button><button data-v="Viagem">Viagem</button></div>
+    <button class="btn sm ghost" id="orders">Pedidos</button>
+  </div>
+  <section class="shop" id="shop"></section>
+</main>
+
+<script type="module">
+import { $, esc, uid, store, toast, sheet, seg, brl } from "../_ui/ui.js";
+
+const ICON = {
+  caneca: `<rect x="14" y="22" width="44" height="50" rx="6" fill="#18181b"/><path d="M58 34h8a8 8 0 0 1 0 16h-8" fill="none" stroke="#18181b" stroke-width="6"/>`,
+  vela: `<rect x="22" y="34" width="40" height="44" rx="5" fill="#3f3f46"/><path d="M42 14c6 8 6 14 0 18c-6-4-6-10 0-18z" fill="#18181b"/>`,
+  luminaria: `<path d="M22 40L34 14h20l12 26z" fill="#18181b"/><rect x="41" y="40" width="6" height="30" fill="#52525b"/><rect x="28" y="70" width="32" height="6" rx="3" fill="#18181b"/>`,
+  caderno: `<rect x="18" y="12" width="48" height="64" rx="5" fill="#18181b"/><rect x="26" y="12" width="4" height="64" fill="#52525b"/><rect x="36" y="26" width="22" height="4" rx="2" fill="#8f8f96"/>`,
+  garrafa: `<rect x="34" y="8" width="20" height="10" rx="3" fill="#52525b"/><rect x="28" y="18" width="32" height="60" rx="12" fill="#18181b"/>`,
+  planta: `<path d="M44 46c-14-4-20-16-18-28c12 2 20 12 18 28zM44 46c14-4 20-16 18-28c-12 2-20 12-18 28z" fill="#3f3f46"/><path d="M28 50h32l-4 26H32z" fill="#18181b"/>`,
+  mochila: `<rect x="20" y="22" width="48" height="56" rx="14" fill="#18181b"/><path d="M34 22v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#18181b" stroke-width="5"/><rect x="30" y="48" width="28" height="16" rx="4" fill="#52525b"/>`,
+  relogio: `<circle cx="44" cy="44" r="32" fill="#18181b"/><path d="M44 26v18l12 8" stroke="#e3e2de" stroke-width="5" stroke-linecap="round" fill="none"/>`,
+};
+const svg = (k) => `<svg viewBox="0 0 88 88" aria-hidden="true">${ICON[k]}</svg>`;
+const PRODUTOS = [
+  ["Caneca de cerâmica", "Casa", 59.9, "caneca"], ["Vela aromática", "Casa", 49.9, "vela", "Novo"], ["Luminária de mesa", "Escritório", 189, "luminaria"], ["Caderno pontilhado", "Escritório", 39.9, "caderno"],
+  ["Garrafa térmica", "Viagem", 119, "garrafa", "Mais vendido"], ["Vaso com planta", "Casa", 79.9, "planta"], ["Mochila urbana", "Viagem", 249, "mochila"], ["Relógio de parede", "Casa", 139, "relogio"],
+].map(([nome, cat, preco, icon, selo], i) => ({ id: "p" + i, nome, cat, preco, icon, selo }));
+const P = Object.fromEntries(PRODUTOS.map((p) => [p.id, p]));
+const FRETE_GRATIS = 250, FRETE = 24.9;
+const cart = store("loja-carrinho", {});
+const pedidos = store("loja-pedidos", []);
+const STATUS = ["Pago", "Separando", "Enviado", "Entregue"];
+let cat = "";
+
+const count = () => Object.values(cart.get()).reduce((s, q) => s + q, 0);
+const subtotal = () => Object.entries(cart.get()).reduce((s, [id, q]) => s + P[id].preco * q, 0);
+function badge() { const n = $("#n"); n.textContent = count(); n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump"); }
+
+function renderShop() {
+  $("#shop").innerHTML = PRODUTOS.filter((p) => !cat || p.cat === cat).map((p, i) => `<article class="prod in-up" style="--i:${i}">
+    <div class="ph">${p.selo ? `<span class="chip dark">${p.selo}</span>` : ""}${svg(p.icon)}</div>
+    <div class="info"><div><b>${esc(p.nome)}</b><div class="muted" style="font-size:13px">${p.cat}</div></div>
+    <div class="row between"><b style="font-size:18px">${brl(p.preco)}</b><button class="btn sm" data-add="${p.id}">Adicionar</button></div></div></article>`).join("");
+}
+
+function fly(from) {
+  const a = from.getBoundingClientRect(), b = $("#cart").getBoundingClientRect();
+  const dot = document.body.appendChild(Object.assign(document.createElement("div"), { className: "fly" }));
+  dot.style.left = a.left + a.width / 2 - 17 + "px"; dot.style.top = a.top + a.height / 2 - 17 + "px";
+  requestAnimationFrame(() => { dot.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(.3)`; dot.style.opacity = ".2"; });
+  setTimeout(() => { dot.remove(); badge(); }, 700);
+}
+
+function cartHtml() {
+  const items = Object.entries(cart.get()), sub = subtotal(), falta = Math.max(0, FRETE_GRATIS - sub), frete = sub && falta ? FRETE : 0;
+  if (!items.length) return `<div class="empty"><b>Carrinho vazio</b>Adicione algo da loja.</div>`;
+  return `${items.map(([id, q]) => `<div class="line"><div class="ph">${svg(P[id].icon)}</div><div><b style="font-size:14px">${esc(P[id].nome)}</b><div class="muted" style="font-size:13px">${brl(P[id].preco)}</div></div>
+    <div class="qty"><button data-q="${id}" data-d="-1" aria-label="Menos">−</button><b style="min-width:20px;text-align:center">${q}</b><button data-q="${id}" data-d="1" aria-label="Mais">+</button></div></div>`).join("")}
+    <div style="margin:16px 0 6px;font-size:13px">${falta ? `Faltam <b>${brl(falta)}</b> para frete grátis` : `<b>Frete grátis</b> liberado`}</div>
+    <div class="bar"><i style="--w:${Math.min(100, (sub / FRETE_GRATIS) * 100)}%"></i></div>
+    <div class="sep"></div>
+    <div class="row between"><span class="muted">Subtotal</span><span>${brl(sub)}</span></div>
+    <div class="row between" style="margin-top:6px"><span class="muted">Frete</span><span>${frete ? brl(frete) : "Grátis"}</span></div>
+    <div class="row between" style="margin:12px 0 18px"><b>Total</b><b style="font-size:22px">${brl(sub + frete)}</b></div>
+    <button class="btn" style="width:100%" data-checkout>Finalizar pedido</button>`;
+}
+
+function openCart() {
+  sheet("Carrinho", `<div id="cartBody">${cartHtml()}</div>`, (el, close) => {
+    el.onclick = (e) => {
+      const q = e.target.closest("[data-q]");
+      if (q) { const c = { ...cart.get() }, n = (c[q.dataset.q] || 0) + Number(q.dataset.d); n > 0 ? (c[q.dataset.q] = n) : delete c[q.dataset.q]; cart.set(c); badge(); $("#cartBody", el).innerHTML = cartHtml(); }
+      if (e.target.closest("[data-checkout]")) {
+        const sub = subtotal(), frete = sub >= FRETE_GRATIS ? 0 : FRETE;
+        pedidos.set([{ id: "#" + (1040 + pedidos.get().length), itens: cart.get(), total: sub + frete, status: 0, quando: Date.now() }, ...pedidos.get()]);
+        cart.set({}); badge(); close(); toast("Pedido realizado ✓");
+      }
+    };
+  });
+}
+
+function openOrders() {
+  const html = () => pedidos.get().map((o) => `<div class="card" style="margin-bottom:10px;padding:16px"><div class="row between"><b>${o.id}</b><b>${brl(o.total)}</b></div>
+    <div class="muted" style="font-size:12px;margin:4px 0 12px">${Object.entries(o.itens).map(([id, q]) => `${q}× ${esc(P[id].nome)}`).join(", ")}</div>
+    <div class="steps">${STATUS.map((_, i) => `<i class="${i <= o.status ? "on" : ""}"></i>`).join("")}</div>
+    <div class="row between" style="margin-top:10px"><span class="chip ${o.status === 3 ? "dark" : ""}">${STATUS[o.status]}</span>${o.status < 3 ? `<button class="btn sm ghost" data-adv="${o.id}">Avançar status</button>` : ""}</div></div>`).join("") || `<div class="empty"><b>Sem pedidos</b>Finalize uma compra para ver aqui.</div>`;
+  sheet("Pedidos", `<div id="ob">${html()}</div>`, (el) => (el.onclick = (e) => {
+    const b = e.target.closest("[data-adv]"); if (!b) return;
+    pedidos.set(pedidos.get().map((o) => (o.id === b.dataset.adv ? { ...o, status: Math.min(3, o.status + 1) } : o)));
+    $("#ob", el).innerHTML = html();
+  }));
+}
+
+$("#shop").onclick = (e) => { const b = e.target.closest("[data-add]"); if (!b) return; const c = { ...cart.get() }; c[b.dataset.add] = (c[b.dataset.add] || 0) + 1; cart.set(c); fly(b); };
+$("#cart").onclick = openCart;
+$("#orders").onclick = openOrders;
+seg($("#cat"), (v) => { cat = v; renderShop(); });
+$("#n").textContent = count();
+renderShop();
+</script>
+</body>
+</html>

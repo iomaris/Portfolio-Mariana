@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .main{display:grid;gap:14px;grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:14px}
+  @media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+  .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .head h2{font-size:16px}
+  .legend{display:grid;gap:8px;margin-top:14px;font-size:13px}
+  .legend div{display:flex;align-items:center;gap:8px}
+  .legend i{width:10px;height:10px;border-radius:3px}
+  .legend b{margin-left:auto}
+  .delta{font-size:12px;font-weight:800;margin-top:4px}
+  pre.sql{margin:0;padding:14px;border-radius:12px;background:#18181b;color:#e7e5e4;font:12px/1.6 Plex,monospace;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Dashboard</h1>
+    <div class="row"><div class="seg" id="per"><button data-v="7">7 dias</button><button data-v="30" class="on">30 dias</button><button data-v="90">90 dias</button></div>
+    <span class="tag mono hide-sm"><i></i>SQL · Python</span></div>
+  </header>
+
+  <section class="grid g4" id="kpis"></section>
+
+  <div class="main">
+    <section class="card in-up" style="--i:5"><div class="head"><h2>Receita por dia</h2><button class="icon" data-sql="receita" aria-label="Ver SQL">&lt;/&gt;</button></div><div class="chart" id="line"></div></section>
+    <section class="card in-up" style="--i:6"><div class="head"><h2>Canais</h2><button class="icon" data-sql="canais" aria-label="Ver SQL">&lt;/&gt;</button></div><div class="chart" id="donut" style="max-width:170px;margin:auto"></div><div class="legend" id="leg"></div></section>
+    <section class="card in-up" style="--i:7"><div class="head"><h2>Vendas por categoria</h2><button class="icon" data-sql="categorias" aria-label="Ver SQL">&lt;/&gt;</button></div><div class="chart" id="bars"></div></section>
+    <section class="card in-up" style="--i:8"><div class="head"><h2>Mais vendidos</h2><button class="btn sm ghost" id="csv">Exportar CSV</button></div><table class="table" id="top"></table></section>
+  </div>
+</main>
+
+<script type="module">
+import { $, esc, brl, num, countUp, lineChart, barChart, donut, sheet, seg, shades, today, addDays, dt } from "../_ui/ui.js";
+
+// Dados gerados com semente fixa, pela mesma lógica do seed.py do back-end.
+let s = 42; const rnd = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648);
+const PRODUTOS = [["Caderno A5", "Papelaria", 24.9], ["Caneta gel", "Papelaria", 6.5], ["Mochila", "Acessórios", 189], ["Garrafa térmica", "Acessórios", 79.9], ["Fone bluetooth", "Eletrônicos", 149], ["Carregador USB-C", "Eletrônicos", 59.9], ["Agenda 2027", "Papelaria", 44.9], ["Luminária LED", "Casa", 89.9]];
+const CANAIS = ["Site", "Instagram", "Loja física", "Marketplace"];
+const PEDIDOS = [];
+for (let d = 0; d < 180; d++) {
+  const dia = addDays(today(), -d), n = 6 + Math.floor(rnd() * 14 + (d % 7 < 2 ? 6 : 0) + (180 - d) / 18);
+  for (let k = 0; k < n; k++) { const p = PRODUTOS[Math.floor(rnd() * PRODUTOS.length)], q = 1 + Math.floor(rnd() * 3); PEDIDOS.push({ dia, prod: p[0], cat: p[1], total: p[2] * q, qtd: q, canal: CANAIS[Math.floor(rnd() ** 1.6 * 4)], cliente: Math.floor(rnd() * 900) }); }
+}
+
+const SQL = {
+  receita: `SELECT date(criado_em) AS dia, SUM(total) AS receita\nFROM pedidos\nWHERE criado_em >= date('now', :periodo)\nGROUP BY dia\nORDER BY dia;`,
+  canais: `SELECT canal, COUNT(*) AS pedidos\nFROM pedidos\nWHERE criado_em >= date('now', :periodo)\nGROUP BY canal\nORDER BY pedidos DESC;`,
+  categorias: `SELECT p.categoria, SUM(i.quantidade * i.preco) AS total\nFROM itens_pedido i\nJOIN produtos p ON p.id = i.produto_id\nJOIN pedidos o ON o.id = i.pedido_id\nWHERE o.criado_em >= date('now', :periodo)\nGROUP BY p.categoria\nORDER BY total DESC;`,
+};
+
+let per = 30, topRows = [];
+const soma = (arr, f) => arr.reduce((a, x) => a + f(x), 0);
+
+function render() {
+  const ini = addDays(today(), -per + 1), antIni = addDays(today(), -per * 2 + 1);
+  const atual = PEDIDOS.filter((p) => p.dia >= ini), anterior = PEDIDOS.filter((p) => p.dia >= antIni && p.dia < ini);
+  const kp = (arr) => { const r = soma(arr, (p) => p.total); return [r, arr.length, arr.length ? r / arr.length : 0, new Set(arr.map((p) => p.cliente)).size]; };
+  const [a, b] = [kp(atual), kp(anterior)];
+  const L = [["Receita", brl], ["Pedidos", num], ["Ticket médio", brl], ["Clientes", num]];
+  $("#kpis").innerHTML ||= L.map(([l], i) => `<div class="card stat in-up" style="--i:${i + 1}"><span class="mono">${l}</span><b data-k="${i}">0</b><div class="delta" data-d="${i}"></div></div>`).join("");
+  L.forEach(([, f], i) => {
+    countUp($(`[data-k="${i}"]`), a[i], (v) => f(v));
+    const d = b[i] ? ((a[i] - b[i]) / b[i]) * 100 : 0;
+    $(`[data-d="${i}"]`).innerHTML = `<span class="${d >= 0 ? "pos" : "neg"}">${d >= 0 ? "▲" : "▼"} ${num(Math.abs(d), 1)}%</span> <span class="muted" style="font-weight:600">vs. período anterior</span>`;
+  });
+  const dias = [...Array(per)].map((_, i) => addDays(ini, i)), step = Math.ceil(per / 6);
+  $("#line").innerHTML = lineChart(dias.map((d) => soma(atual.filter((p) => p.dia === d), (p) => p.total)), { labels: dias.map((d, i) => (i % step === 0 ? dt(d) : "")) });
+  const can = CANAIS.map((c, i) => ({ l: c, v: atual.filter((p) => p.canal === c).length, c: shades[i] }));
+  $("#donut").innerHTML = donut(can);
+  $("#leg").innerHTML = can.map((c) => `<div><i style="background:${c.c}"></i>${c.l}<b>${num((c.v / atual.length) * 100)}%</b></div>`).join("");
+  const cats = [...new Set(PRODUTOS.map((p) => p[1]))].map((c) => ({ l: c, v: soma(atual.filter((p) => p.cat === c), (p) => p.total) })).sort((x, y) => y.v - x.v);
+  $("#bars").innerHTML = barChart(cats, { fmt: (v) => "R$ " + num(v / 1000, 1) + " mil" });
+  topRows = PRODUTOS.map(([n]) => { const its = atual.filter((p) => p.prod === n); return [n, soma(its, (p) => p.qtd), soma(its, (p) => p.total)]; }).sort((x, y) => y[2] - x[2]).slice(0, 5);
+  $("#top").innerHTML = `<tbody>${topRows.map(([n, q, t], i) => `<tr class="in-up" style="--i:${i}"><td><b>${esc(n)}</b><div class="muted" style="font-size:12px">${num(q)} un.</div></td><td style="text-align:right"><b>${brl(t)}</b></td></tr>`).join("")}</tbody>`;
+}
+
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-sql]"); if (b) sheet("Consulta SQL", `<pre class="sql">${esc(SQL[b.dataset.sql])}</pre>`); });
+$("#csv").onclick = () => {
+  const csv = "produto;unidades;receita\n" + topRows.map(([n, q, t]) => `${n};${q};${t.toFixed(2)}`).join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: `mais-vendidos-${per}d.csv` });
+  a.click(); URL.revokeObjectURL(a.href);
+};
+seg($("#per"), (v) => { per = Number(v); render(); });
+render();
+</script>
+</body>
+</html>

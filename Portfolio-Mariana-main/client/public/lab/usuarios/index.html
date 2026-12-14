@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usuários · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Usuários</h1>
+    <span class="tag mono"><i></i>Python · FastAPI</span>
+  </header>
+
+  <section class="grid g3" id="stats"></section>
+
+  <section class="card in-up" style="--i:4;margin-top:14px">
+    <div class="row between" style="margin-bottom:14px">
+      <input class="in" id="q" placeholder="Buscar por nome ou e-mail" style="max-width:320px" aria-label="Buscar">
+      <button class="btn" id="add">+ Novo usuário</button>
+    </div>
+    <div class="scroll"><table class="table">
+      <thead><tr><th class="mono">Nome</th><th class="mono hide-sm">Perfil</th><th class="mono">Status</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script type="module">
+import { $, esc, uid, initials, store, toast, sheet, countUp } from "../_ui/ui.js";
+
+const db = store("usuarios", () => [
+  ["Ana Ribeiro", "ana.ribeiro@email.com", "Admin", true],
+  ["Bruno Costa", "bruno.costa@email.com", "Editor", true],
+  ["Carla Mendes", "carla.mendes@email.com", "Leitor", false],
+  ["Diego Lima", "diego.lima@email.com", "Editor", true],
+  ["Elisa Farias", "elisa.farias@email.com", "Leitor", true],
+].map(([nome, email, perfil, ativo]) => ({ id: uid(), nome, email, perfil, ativo })));
+
+const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+
+function render() {
+  const all = db.get(), q = $("#q").value.trim().toLowerCase();
+  const list = all.filter((u) => (u.nome + u.email).toLowerCase().includes(q));
+  $("#stats").innerHTML ||= ["Total", "Ativos", "Admins"]
+    .map((l, i) => `<div class="card stat in-up" style="--i:${i + 1}"><span class="mono">${l}</span><b data-k="${i}">0</b></div>`).join("");
+  [all.length, all.filter((u) => u.ativo).length, all.filter((u) => u.perfil === "Admin").length].forEach((v, i) => countUp($(`[data-k="${i}"]`), v));
+  $("#rows").innerHTML = list.length ? list.map((u, i) => `
+    <tr class="in-up" style="--i:${i}" data-id="${u.id}">
+      <td><div class="row" style="flex-wrap:nowrap"><span class="av">${esc(initials(u.nome))}</span><div><b>${esc(u.nome)}</b><div class="muted" style="font-size:13px">${esc(u.email)}</div></div></div></td>
+      <td class="hide-sm"><span class="chip out">${esc(u.perfil)}</span></td>
+      <td><button class="chip ${u.ativo ? "dark" : ""}" data-toggle style="border:0;cursor:pointer"><i></i>${u.ativo ? "Ativo" : "Inativo"}</button></td>
+      <td style="text-align:right;white-space:nowrap"><button class="icon" data-edit aria-label="Editar">✎</button><button class="icon" data-del aria-label="Excluir">🗑</button></td>
+    </tr>`).join("") : `<tr><td colspan="4"><div class="empty"><b>Nada encontrado</b>Tente outro termo.</div></td></tr>`;
+}
+
+function form(u = { nome: "", email: "", perfil: "Leitor", ativo: true }) {
+  sheet(u.id ? "Editar usuário" : "Novo usuário", `
+    <form class="stack" novalidate>
+      <label class="field"><span>Nome</span><input class="in" name="nome" value="${esc(u.nome)}" required></label>
+      <label class="field"><span>E-mail</span><input class="in" name="email" type="email" value="${esc(u.email)}" required></label>
+      <label class="field"><span>Perfil</span><select class="in" name="perfil">${["Admin", "Editor", "Leitor"].map((p) => `<option ${p === u.perfil ? "selected" : ""}>${p}</option>`).join("")}</select></label>
+      <label class="row"><input type="checkbox" name="ativo" ${u.ativo ? "checked" : ""}> Ativo</label>
+      <p class="neg" id="err" style="min-height:20px;font-size:13px"></p>
+      <button class="btn">Salvar</button>
+    </form>`, (el, close) => {
+    $("form", el).onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target), nome = f.get("nome").trim(), email = f.get("email").trim().toLowerCase();
+      const dup = db.get().some((x) => x.email === email && x.id !== u.id);
+      const err = !nome ? "Informe o nome." : !emailOk(email) ? "E-mail inválido." : dup ? "Esse e-mail já está cadastrado." : "";
+      $("[name=nome]", el).classList.toggle("bad", !nome);
+      $("[name=email]", el).classList.toggle("bad", !emailOk(email) || dup);
+      $("#err", el).textContent = err;
+      if (err) return;
+      const item = { id: u.id || uid(), nome, email, perfil: f.get("perfil"), ativo: f.has("ativo") };
+      db.set(u.id ? db.get().map((x) => (x.id === u.id ? item : x)) : [item, ...db.get()]);
+      close(); render(); toast(u.id ? "Usuário atualizado" : "Usuário criado");
+    };
+  });
+}
+
+$("#rows").onclick = (e) => {
+  const tr = e.target.closest("tr[data-id]"); if (!tr) return;
+  const u = db.get().find((x) => x.id === tr.dataset.id);
+  if (e.target.closest("[data-edit]")) form(u);
+  if (e.target.closest("[data-toggle]")) { db.set(db.get().map((x) => (x.id === u.id ? { ...x, ativo: !x.ativo } : x))); render(); }
+  if (e.target.closest("[data-del]")) {
+    tr.classList.add("out");
+    setTimeout(() => { db.set(db.get().filter((x) => x.id !== u.id)); render(); toast("Usuário excluído"); }, 280);
+  }
+};
+$("#add").onclick = () => form();
+$("#q").oninput = render;
+render();
+</script>
+</body>
+</html>

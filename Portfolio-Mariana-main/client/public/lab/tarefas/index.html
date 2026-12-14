@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tarefas · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .board{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media (max-width:760px){.board{grid-template-columns:minmax(0,1fr)}}
+  .col{background:var(--soft);border-radius:var(--r);padding:12px;min-height:220px;transition:background .2s,outline-color .2s;outline:2px dashed transparent;outline-offset:-2px}
+  .col.over{outline-color:var(--ink);background:#e9e8e4}
+  .col h2{font-size:14px;font-weight:900;display:flex;justify-content:space-between;padding:4px 6px 12px}
+  .task{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;cursor:grab;transition:transform .25s var(--ease),box-shadow .25s}
+  .task:hover{transform:translateY(-2px);box-shadow:0 12px 24px -16px rgba(0,0,0,.35)}
+  .task.drag{opacity:.4}
+  .task.done b{text-decoration:line-through;color:var(--muted)}
+  .task .row{margin-top:8px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Tarefas</h1>
+    <span class="tag mono"><i></i>TypeScript · Express</span>
+  </header>
+
+  <form class="card row in-up" id="new" style="--i:1;margin-bottom:14px">
+    <input class="in" name="titulo" placeholder="O que precisa ser feito?" style="flex:1;min-width:200px" aria-label="Tarefa" required>
+    <input class="in" name="prazo" type="date" style="width:auto" aria-label="Prazo">
+    <button class="btn">Adicionar</button>
+  </form>
+
+  <div class="card in-up" style="--i:2;margin-bottom:14px">
+    <div class="row between" style="margin-bottom:10px"><span class="mono muted">Progresso</span><b id="pct">0%</b></div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+
+  <section class="board" id="board"></section>
+</main>
+
+<script type="module">
+import { $, $$, esc, uid, store, toast, today, addDays, dt } from "../_ui/ui.js";
+
+const COLS = [["todo", "A fazer"], ["doing", "Fazendo"], ["done", "Feito"]];
+const db = store("tarefas", () => [
+  ["Revisar layout da home", "doing", 1], ["Escrever testes da API", "todo", 3],
+  ["Configurar deploy", "todo", -1], ["Criar banco de dados", "done", -3], ["Documentar endpoints", "todo", 6],
+].map(([titulo, status, d]) => ({ id: uid(), titulo, status, prazo: addDays(today(), d) })));
+
+function prazoChip(t) {
+  if (!t.prazo) return "";
+  if (t.status === "done") return `<span class="chip">${dt(t.prazo)}</span>`;
+  const dias = Math.round((new Date(t.prazo + "T12:00") - new Date(today() + "T12:00")) / 864e5);
+  if (dias < 0) return `<span class="chip dark">Atrasada</span>`;
+  if (dias === 0) return `<span class="chip dark">Vence hoje</span>`;
+  return `<span class="chip">${dias === 1 ? "Amanhã" : `em ${dias} dias`}</span>`;
+}
+
+function render() {
+  const all = db.get();
+  $("#board").innerHTML = COLS.map(([k, nome], c) => {
+    const list = all.filter((t) => t.status === k).sort((a, b) => (a.prazo || "9").localeCompare(b.prazo || "9"));
+    return `<div class="col in-up" style="--i:${c + 3}" data-col="${k}"><h2>${nome}<span class="muted">${list.length}</span></h2>
+      ${list.map((t) => `<article class="task ${k === "done" ? "done" : ""} pop" draggable="true" data-id="${t.id}">
+        <b>${esc(t.titulo)}</b>
+        <div class="row between">${prazoChip(t)}<span>
+          ${c > 0 ? `<button class="icon" data-mv="-1" aria-label="Voltar">←</button>` : ""}
+          ${c < 2 ? `<button class="icon" data-mv="1" aria-label="Avançar">→</button>` : ""}
+          <button class="icon" data-del aria-label="Excluir">✕</button></span></div>
+      </article>`).join("") || `<p class="muted" style="padding:8px 6px;font-size:13px">Arraste uma tarefa para cá.</p>`}
+    </div>`;
+  }).join("");
+  const pct = all.length ? Math.round((all.filter((t) => t.status === "done").length / all.length) * 100) : 0;
+  $("#pct").textContent = pct + "%";
+  requestAnimationFrame(() => $("#prog").style.setProperty("--w", pct + "%"));
+}
+
+const move = (id, status) => { db.set(db.get().map((t) => (t.id === id ? { ...t, status } : t))); render(); if (status === "done") toast("Tarefa concluída ✓"); };
+
+$("#board").addEventListener("click", (e) => {
+  const card = e.target.closest(".task"); if (!card) return;
+  const t = db.get().find((x) => x.id === card.dataset.id);
+  const mv = e.target.closest("[data-mv]");
+  if (mv) move(t.id, COLS[COLS.findIndex(([k]) => k === t.status) + Number(mv.dataset.mv)][0]);
+  if (e.target.closest("[data-del]")) { card.classList.add("out"); setTimeout(() => { db.set(db.get().filter((x) => x.id !== t.id)); render(); }, 260); }
+});
+$("#board").addEventListener("dragstart", (e) => { const c = e.target.closest(".task"); c?.classList.add("drag"); e.dataTransfer.setData("text/plain", c?.dataset.id); });
+$("#board").addEventListener("dragend", (e) => e.target.closest(".task")?.classList.remove("drag"));
+$("#board").addEventListener("dragover", (e) => { const col = e.target.closest(".col"); if (!col) return; e.preventDefault(); $$(".col").forEach((c) => c.classList.toggle("over", c === col)); });
+$("#board").addEventListener("dragleave", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) $$(".col").forEach((c) => c.classList.remove("over")); });
+$("#board").addEventListener("drop", (e) => { const col = e.target.closest(".col"); if (!col) return; e.preventDefault(); move(e.dataTransfer.getData("text/plain"), col.dataset.col); });
+
+$("#new").onsubmit = (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target), titulo = f.get("titulo").trim();
+  if (!titulo) return;
+  db.set([...db.get(), { id: uid(), titulo, status: "todo", prazo: f.get("prazo") || "" }]);
+  e.target.reset(); render(); toast("Tarefa adicionada");
+};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora financeira · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .saldo{font-size:clamp(40px,7vw,72px);font-weight:900;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+  .item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:0}
+  .split{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--soft)}
+  .split i{transition:width 1s var(--ease)}
+  input[type=range]{width:100%;accent-color:#18181b}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Calculadora financeira</h1>
+    <span class="tag mono"><i></i>Ruby</span>
+  </header>
+
+  <section class="card in-up" style="--i:1">
+    <span class="mono muted">Saldo do mês</span>
+    <div class="saldo" id="saldo" style="margin:10px 0 18px">R$ 0,00</div>
+    <div class="split"><i id="sp-d" style="background:var(--ink);width:0"></i><i id="sp-s" style="background:#c4c4c8;width:0"></i></div>
+    <div class="row between muted" style="margin-top:8px;font-size:13px"><span id="lbl-d">Despesas</span><span id="lbl-s">Sobra</span></div>
+  </section>
+
+  <section class="grid g2" style="margin-top:14px">
+    <div class="card in-up" style="--i:2" data-kind="receitas"></div>
+    <div class="card in-up" style="--i:3" data-kind="despesas"></div>
+  </section>
+
+  <section class="card in-up" style="--i:4;margin-top:14px">
+    <div class="row between"><h2 style="font-size:18px">Se você guardar a sobra</h2><b id="fut" style="font-size:22px">R$ 0</b></div>
+    <div class="grid g2" style="margin:16px 0">
+      <label class="field"><span>Meses: <b id="mv">12</b></span><input type="range" id="meses" min="1" max="60" value="12"></label>
+      <label class="field"><span>Rendimento ao mês: <b id="tv">0,8%</b></span><input type="range" id="taxa" min="0" max="2" step="0.1" value="0.8"></label>
+    </div>
+    <div class="chart" id="chart"></div>
+  </section>
+</main>
+
+<script type="module">
+import { $, esc, uid, store, brl, num, countUp, lineChart } from "../_ui/ui.js";
+
+const db = store("calculadora", () => ({
+  receitas: [{ id: uid(), nome: "Salário", valor: 3200 }, { id: uid(), nome: "Freelance", valor: 650 }],
+  despesas: [{ id: uid(), nome: "Aluguel", valor: 1200 }, { id: uid(), nome: "Mercado", valor: 680 }, { id: uid(), nome: "Transporte", valor: 240 }, { id: uid(), nome: "Internet", valor: 110 }],
+}));
+const total = (k) => db.get()[k].reduce((s, i) => s + i.valor, 0);
+
+// Mesma fórmula do back-end em Ruby: aporte mensal com juros compostos.
+const projetar = (aporte, meses, taxa) => {
+  const out = []; let v = 0;
+  for (let m = 1; m <= meses; m++) { v = v * (1 + taxa / 100) + aporte; out.push(v); }
+  return out;
+};
+
+function lista(kind) {
+  const el = $(`[data-kind=${kind}]`), itens = db.get()[kind];
+  el.innerHTML = `<div class="row between"><h2 style="font-size:18px">${kind === "receitas" ? "Receitas" : "Despesas"}</h2><b>${brl(total(kind))}</b></div>
+    <div style="margin:10px 0">${itens.map((i) => `<div class="item pop"><span>${esc(i.nome)}</span><span class="row" style="flex-wrap:nowrap">${brl(i.valor)}<button class="icon" data-del="${i.id}" aria-label="Remover">✕</button></span></div>`).join("") || `<p class="muted">Nada ainda.</p>`}</div>
+    <form class="row" style="flex-wrap:nowrap"><input class="in" name="nome" placeholder="Descrição" required aria-label="Descrição"><input class="in" name="valor" type="number" min="0.01" step="0.01" placeholder="Valor" style="width:110px" required aria-label="Valor"><button class="btn sm" aria-label="Adicionar">+</button></form>`;
+  $("form", el).onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target), valor = Number(f.get("valor"));
+    if (!(valor > 0)) return;
+    db.set({ ...db.get(), [kind]: [...itens, { id: uid(), nome: f.get("nome").trim(), valor }] });
+    render();
+  };
+  el.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { db.set({ ...db.get(), [kind]: itens.filter((i) => i.id !== b.dataset.del) }); render(); }));
+}
+
+function projecao() {
+  const sobra = Math.max(0, total("receitas") - total("despesas")), m = Number($("#meses").value), t = Number($("#taxa").value);
+  $("#mv").textContent = m; $("#tv").textContent = num(t, 1) + "%";
+  const serie = projetar(sobra, m, t);
+  countUp($("#fut"), serie.at(-1) || 0, brl);
+  const step = Math.ceil(m / 6);
+  $("#chart").innerHTML = lineChart(serie, { labels: serie.map((_, i) => ((i + 1) % step === 0 || i === m - 1 ? `${i + 1}m` : "")) });
+}
+
+function render() {
+  const r = total("receitas"), d = total("despesas"), s = r - d;
+  countUp($("#saldo"), s, brl);
+  $("#saldo").classList.toggle("neg", s < 0);
+  const pd = r ? Math.min(100, (d / r) * 100) : 100;
+  requestAnimationFrame(() => { $("#sp-d").style.width = pd + "%"; $("#sp-s").style.width = 100 - pd + "%"; });
+  $("#lbl-d").textContent = `Despesas · ${num(pd)}%`;
+  $("#lbl-s").textContent = s >= 0 ? `Sobra · ${num(100 - pd)}%` : "Faltando " + brl(-s);
+  lista("receitas"); lista("despesas"); projecao();
+}
+$("#meses").oninput = $("#taxa").oninput = projecao;
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API REST · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .split{display:grid;gap:14px;grid-template-columns:260px minmax(0,1fr)}
+  @media (max-width:820px){.split{grid-template-columns:minmax(0,1fr)}}
+  .ep{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:none;cursor:pointer;text-align:left;transition:all .2s}
+  .ep:hover{background:var(--soft)}
+  .ep.on{border-color:var(--ink);background:var(--surface)}
+  .m{font-family:Plex,monospace;font-size:10px;font-weight:500;width:52px;flex:none;padding:3px 0;text-align:center;border-radius:6px;background:var(--soft)}
+  .m.POST{background:var(--ink);color:var(--bg)}
+  .m.DELETE{border:1px solid var(--ink)}
+  .ep code{font-family:Plex,monospace;font-size:12px}
+  pre{margin:0;padding:16px;border-radius:12px;background:#18181b;color:#e7e5e4;font:13px/1.6 Plex,monospace;overflow:auto;min-height:220px;max-height:420px}
+  pre .k{color:#a8a29e}pre .s{color:#fafaf9}pre .n{color:#d6d3d1;font-weight:700}
+  textarea.code{font:13px/1.6 Plex,monospace;min-height:140px}
+  .status{font-family:Plex,monospace;font-size:12px}
+  .url{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font-family:Plex,monospace;font-size:13px}
+  .url input{border:0;outline:0;background:none;flex:1;font:inherit;min-width:0}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>API REST de usuários</h1>
+    <span class="tag mono"><i></i>Java · Spring Boot</span>
+  </header>
+
+  <div class="split">
+    <nav class="card in-up" style="--i:1;padding:10px" id="eps" aria-label="Endpoints"></nav>
+    <section class="stack in-up" style="--i:2">
+      <div class="card stack">
+        <div class="url"><span class="m" id="method">GET</span><input id="path" aria-label="Caminho"><button class="btn sm" id="send">Enviar</button></div>
+        <label class="field" id="bodyWrap"><span>Corpo (JSON)</span><textarea class="in code" id="body" spellcheck="false"></textarea></label>
+      </div>
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px"><span class="mono muted">Resposta</span><span class="status" id="status"></span></div>
+        <pre id="res">Escolha um endpoint e clique em Enviar.</pre>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { $, $$, esc, store } from "../_ui/ui.js";
+
+// Servidor simulado no navegador com as mesmas regras do UserController em Spring Boot.
+const db = store("api-rest", () => ({ seq: 3, users: [
+  { id: 1, name: "Ana Ribeiro", email: "ana@email.com", role: "ADMIN" },
+  { id: 2, name: "Bruno Costa", email: "bruno@email.com", role: "USER" },
+  { id: 3, name: "Carla Mendes", email: "carla@email.com", role: "USER" },
+] }));
+
+function validar(b) {
+  const erros = {};
+  if (!b || typeof b.name !== "string" || b.name.trim().length < 2) erros.name = "deve ter pelo menos 2 caracteres";
+  if (!b || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email || "")) erros.email = "deve ser um e-mail válido";
+  if (b && b.role && !["ADMIN", "USER"].includes(b.role)) erros.role = "deve ser ADMIN ou USER";
+  return Object.keys(erros).length ? { status: 400, body: { status: 400, error: "Bad Request", fields: erros } } : null;
+}
+
+function handle(method, path, raw) {
+  const s = db.get(), m = path.match(/^\/api\/users(?:\/(\d+))?\/?(\?.*)?$/);
+  if (!m) return { status: 404, body: { status: 404, error: "Not Found", path } };
+  const id = m[1] && Number(m[1]), user = id && s.users.find((u) => u.id === id);
+  let body = null;
+  if (["POST", "PUT"].includes(method)) { try { body = JSON.parse(raw); } catch { return { status: 400, body: { status: 400, error: "JSON inválido" } }; } }
+  if (id && !user && method !== "POST") return { status: 404, body: { status: 404, error: "Not Found", message: `Usuário ${id} não encontrado` } };
+  if (method === "GET") {
+    if (user) return { status: 200, body: user };
+    const q = new URLSearchParams(m[2] || "").get("q")?.toLowerCase();
+    return { status: 200, body: q ? s.users.filter((u) => (u.name + u.email).toLowerCase().includes(q)) : s.users };
+  }
+  if (method === "POST" && !id) {
+    const err = validar(body); if (err) return err;
+    if (s.users.some((u) => u.email === body.email)) return { status: 409, body: { status: 409, error: "Conflict", message: "E-mail já cadastrado" } };
+    const novo = { id: s.seq + 1, name: body.name.trim(), email: body.email.toLowerCase(), role: body.role || "USER" };
+    db.set({ seq: novo.id, users: [...s.users, novo] });
+    return { status: 201, body: novo, headers: { Location: `/api/users/${novo.id}` } };
+  }
+  if (method === "PUT" && user) {
+    const err = validar(body); if (err) return err;
+    if (s.users.some((u) => u.email === body.email && u.id !== id)) return { status: 409, body: { status: 409, error: "Conflict", message: "E-mail já cadastrado" } };
+    const upd = { ...user, name: body.name.trim(), email: body.email.toLowerCase(), role: body.role || user.role };
+    db.set({ ...s, users: s.users.map((u) => (u.id === id ? upd : u)) });
+    return { status: 200, body: upd };
+  }
+  if (method === "DELETE" && user) { db.set({ ...s, users: s.users.filter((u) => u.id !== id) }); return { status: 204, body: null }; }
+  return { status: 405, body: { status: 405, error: "Method Not Allowed" } };
+}
+
+const EPS = [
+  ["GET", "/api/users", "Listar"], ["GET", "/api/users/1", "Buscar por id"], ["GET", "/api/users?q=ana", "Pesquisar"],
+  ["POST", "/api/users", "Criar", { name: "Diego Lima", email: "diego@email.com", role: "USER" }],
+  ["PUT", "/api/users/2", "Atualizar", { name: "Bruno Costa", email: "bruno.costa@email.com", role: "ADMIN" }],
+  ["DELETE", "/api/users/3", "Excluir"],
+];
+let cur = 0;
+const TXT = { 200: "OK", 201: "Created", 204: "No Content", 400: "Bad Request", 404: "Not Found", 405: "Method Not Allowed", 409: "Conflict" };
+
+const hl = (o) => esc(JSON.stringify(o, null, 2)).replace(/(&quot;[^&]*?&quot;)(\s*:)?|\b(\d+)\b/g, (x, s, colon, n) => (s ? `<span class="${colon ? "k" : "s"}">${s}</span>${colon || ""}` : `<span class="n">${n}</span>`));
+
+function pick(i) {
+  cur = i; const [method, path, , body] = EPS[i];
+  $$(".ep").forEach((b, j) => b.classList.toggle("on", j === i));
+  $("#method").textContent = method; $("#method").className = "m " + method;
+  $("#path").value = path;
+  $("#bodyWrap").hidden = !body; $("#body").value = body ? JSON.stringify(body, null, 2) : "";
+}
+
+$("#eps").innerHTML = `<p class="mono muted" style="padding:8px 12px">Endpoints</p>` + EPS.map(([m, p, l], i) => `<button class="ep" data-i="${i}"><span class="m ${m}">${m}</span><span><b style="font-size:13px">${l}</b><br><code class="muted">${esc(p)}</code></span></button>`).join("");
+$("#eps").onclick = (e) => { const b = e.target.closest(".ep"); if (b) pick(Number(b.dataset.i)); };
+$("#send").onclick = () => {
+  const t0 = performance.now(), method = EPS[cur][0];
+  $("#res").innerHTML = `<span class="k">…</span>`;
+  setTimeout(() => {
+    const r = handle(method, $("#path").value.trim(), $("#body").value);
+    const ms = Math.round(performance.now() - t0);
+    $("#status").innerHTML = `<b>${r.status} ${TXT[r.status] || ""}</b> · ${ms} ms${r.headers ? ` · Location: ${r.headers.Location}` : ""}`;
+    $("#res").innerHTML = r.body == null ? `<span class="k">(sem corpo)</span>` : hl(r.body);
+    $("#res").classList.remove("pop"); void $("#res").offsetWidth; $("#res").classList.add("pop");
+  }, 120 + Math.random() * 160);
+};
+pick(0);
+</script>
+</body>
+</html>

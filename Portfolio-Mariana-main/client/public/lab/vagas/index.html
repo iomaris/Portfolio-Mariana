@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vagas · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .split{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+  @media (max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+  .job{display:grid;grid-template-columns:44px 1fr;gap:12px;width:100%;text-align:left;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);cursor:pointer;margin-bottom:8px;transition:all .25s var(--ease)}
+  .job:hover{transform:translateX(3px)}
+  .job.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+  .logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:900;color:#fff}
+  .detail{position:sticky;top:16px;align-self:start}
+  .detail ul{padding-left:18px;margin:8px 0 0;color:var(--ink2)}
+  .detail li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Vagas</h1>
+    <div class="row"><div class="seg" id="modo"><button data-v="cand" class="on">Candidato</button><button data-v="emp">Empresa</button></div><span class="tag mono hide-sm"><i></i>Rust</span></div>
+  </header>
+  <section id="app"></section>
+</main>
+
+<script type="module">
+import { $, esc, uid, store, toast, sheet, seg, today, addDays } from "../_ui/ui.js";
+
+const EMPRESAS = { nuvem: ["Nuvem Labs", "#18181b"], aurora: ["Aurora Saúde", "#3f3f46"], trilha: ["Trilha Educação", "#57534e"], porto: ["Porto Logística", "#27272a"] };
+const db = store("vagas", () => ({
+  vagas: [
+    ["nuvem", "Desenvolvedora Front-end Júnior", "Remoto", "Júnior", "R$ 3.500 – 4.500", ["React e TypeScript", "Git no dia a dia", "Noções de acessibilidade"], 2],
+    ["aurora", "Estágio em Desenvolvimento Web", "Híbrido", "Estágio", "R$ 1.800", ["Cursando TI ou similar", "HTML, CSS e JavaScript", "Vontade de aprender"], 5],
+    ["trilha", "Desenvolvedor Full Stack", "Remoto", "Pleno", "R$ 7.000 – 9.000", ["Node.js e SQL", "APIs REST", "Testes automatizados"], 1],
+    ["porto", "Analista de Suporte Técnico", "Presencial", "Júnior", "R$ 2.800", ["Atendimento ao usuário", "Redes e Windows", "Boa comunicação"], 8],
+    ["nuvem", "Desenvolvedora Back-end Java", "Híbrido", "Júnior", "R$ 4.000 – 5.000", ["Java e Spring Boot", "Banco de dados relacional", "Docker é um diferencial"], 3],
+  ].map(([emp, titulo, modelo, nivel, salario, req, dias]) => ({ id: uid(), emp, titulo, modelo, nivel, salario, req, data: addDays(today(), -dias) })),
+  cands: [],
+}));
+let modo = "cand", sel = null, filtro = { q: "", modelo: "" };
+const ago = (d) => { const n = Math.round((new Date(today()) - new Date(d)) / 864e5); return n === 0 ? "hoje" : n === 1 ? "ontem" : `há ${n} dias`; };
+const logo = (emp) => `<span class="logo" style="background:${EMPRESAS[emp][1]}">${EMPRESAS[emp][0][0]}</span>`;
+
+function candidato() {
+  const { vagas, cands } = db.get();
+  const list = vagas.filter((v) => (v.titulo + EMPRESAS[v.emp][0]).toLowerCase().includes(filtro.q.toLowerCase()) && (!filtro.modelo || v.modelo === filtro.modelo)).sort((a, b) => b.data.localeCompare(a.data));
+  if (!list.some((v) => v.id === sel)) sel = list[0]?.id;
+  const v = vagas.find((x) => x.id === sel), ja = v && cands.some((c) => c.vaga === v.id && c.minha);
+  $("#app").innerHTML = `<div class="row in-up" style="margin-bottom:14px"><input class="in" id="q" placeholder="Cargo ou empresa" value="${esc(filtro.q)}" style="flex:1;min-width:180px" aria-label="Buscar">
+    <select class="in" id="modelo" style="width:auto" aria-label="Modelo">${["", "Remoto", "Híbrido", "Presencial"].map((m) => `<option value="${m}" ${m === filtro.modelo ? "selected" : ""}>${m || "Todos os modelos"}</option>`).join("")}</select></div>
+  <div class="split"><div id="list">${list.map((x, i) => `<button class="job in-up ${x.id === sel ? "on" : ""}" style="--i:${i}" data-id="${x.id}">${logo(x.emp)}<span><b>${esc(x.titulo)}</b><div class="muted" style="font-size:13px">${EMPRESAS[x.emp][0]} · ${x.modelo} · ${ago(x.data)}</div></span></button>`).join("") || `<div class="empty"><b>Nenhuma vaga</b>Ajuste os filtros.</div>`}</div>
+  ${v ? `<article class="card detail pop" id="det"><div class="row" style="margin-bottom:14px">${logo(v.emp)}<div><h2 style="font-size:20px">${esc(v.titulo)}</h2><div class="muted">${EMPRESAS[v.emp][0]}</div></div></div>
+    <div class="row" style="margin-bottom:16px"><span class="chip dark">${v.modelo}</span><span class="chip">${v.nivel}</span><span class="chip out">${esc(v.salario)}</span></div>
+    <span class="mono muted">Requisitos</span><ul>${v.req.map((r) => `<li>${esc(r)}</li>`).join("")}</ul><div class="sep"></div>
+    <button class="btn" style="width:100%" id="apply" ${ja ? "disabled" : ""}>${ja ? "Candidatura enviada ✓" : "Candidatar-se"}</button></article>` : ""}</div>`;
+  $("#q").oninput = (e) => { filtro.q = e.target.value; const p = e.target.selectionStart; candidato(); $("#q").focus(); $("#q").setSelectionRange(p, p); };
+  $("#modelo").onchange = (e) => { filtro.modelo = e.target.value; candidato(); };
+  $("#list").onclick = (e) => { const b = e.target.closest("[data-id]"); if (b) { sel = b.dataset.id; candidato(); } };
+  $("#apply")?.addEventListener("click", () => sheet("Candidatura", `<p style="margin-bottom:14px"><b>${esc(v.titulo)}</b><br><span class="muted">${EMPRESAS[v.emp][0]}</span></p>
+    <form class="stack"><label class="field"><span>Nome</span><input class="in" name="nome" required></label><label class="field"><span>E-mail</span><input class="in" name="email" type="email" required></label>
+    <label class="field"><span>Link do portfólio ou LinkedIn</span><input class="in" name="link" type="url" placeholder="https://"></label><button class="btn">Enviar candidatura</button></form>`,
+    (el, close) => ($("form", el).onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); db.set({ ...db.get(), cands: [...db.get().cands, { id: uid(), vaga: v.id, nome: f.nome.trim(), email: f.email, link: f.link, minha: true }] }); close(); candidato(); toast("Candidatura enviada"); })));
+}
+
+function empresa() {
+  const { vagas, cands } = db.get(), minhas = vagas.filter((v) => v.emp === "nuvem");
+  $("#app").innerHTML = `<div class="row between in-up" style="margin-bottom:14px"><div class="row">${logo("nuvem")}<div><b>Nuvem Labs</b><div class="muted" style="font-size:13px">${minhas.length} vagas abertas</div></div></div><button class="btn" id="pub">+ Publicar vaga</button></div>
+  <div class="card scroll in-up" style="--i:1"><table class="table"><thead><tr><th class="mono">Vaga</th><th class="mono">Candidatos</th><th></th></tr></thead><tbody>
+  ${minhas.map((v, i) => { const n = cands.filter((c) => c.vaga === v.id).length; return `<tr class="in-up" style="--i:${i}"><td><b>${esc(v.titulo)}</b><div class="muted" style="font-size:12px">${v.modelo} · ${v.nivel} · publicada ${ago(v.data)}</div></td><td><b style="font-size:18px">${n}</b></td><td style="text-align:right"><button class="btn sm ghost" data-ver="${v.id}" ${n ? "" : "disabled"}>Ver</button></td></tr>`; }).join("")}</tbody></table></div>`;
+  $("#app").onclick = (e) => {
+    const b = e.target.closest("[data-ver]"); if (!b) return;
+    const v = vagas.find((x) => x.id === b.dataset.ver);
+    sheet(v.titulo, cands.filter((c) => c.vaga === v.id).map((c) => `<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><span class="av">${esc(c.nome[0])}</span><div style="min-width:0"><b>${esc(c.nome)}</b><div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis">${esc(c.email)}</div></div></div>`).join(""));
+  };
+  $("#pub").onclick = () => sheet("Publicar vaga", `<form class="stack"><label class="field"><span>Cargo</span><input class="in" name="titulo" required></label>
+    <div class="grid g2"><label class="field"><span>Modelo</span><select class="in" name="modelo"><option>Remoto</option><option>Híbrido</option><option>Presencial</option></select></label><label class="field"><span>Nível</span><select class="in" name="nivel"><option>Estágio</option><option>Júnior</option><option>Pleno</option><option>Sênior</option></select></label></div>
+    <label class="field"><span>Salário</span><input class="in" name="salario" placeholder="R$ 3.000 – 4.000" required></label>
+    <label class="field"><span>Requisitos (um por linha)</span><textarea class="in" name="req" required></textarea></label><button class="btn">Publicar</button></form>`,
+    (el, close) => ($("form", el).onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); db.set({ ...db.get(), vagas: [{ id: uid(), emp: "nuvem", titulo: f.titulo.trim(), modelo: f.modelo, nivel: f.nivel, salario: f.salario.trim(), req: f.req.split("\n").map((r) => r.trim()).filter(Boolean), data: today() }, ...db.get().vagas] }); close(); empresa(); toast("Vaga publicada"); }));
+}
+
+// candidaturas de exemplo para a visão da empresa
+if (!db.get().cands.length) { const v = db.get().vagas; db.set({ ...db.get(), cands: [{ id: uid(), vaga: v[0].id, nome: "Lucas Prado", email: "lucas.prado@email.com" }, { id: uid(), vaga: v[0].id, nome: "Bianca Rocha", email: "bianca.rocha@email.com" }, { id: uid(), vaga: v[4].id, nome: "Tiago Alves", email: "tiago.alves@email.com" }] }); }
+seg($("#modo"), (v) => { modo = v; $("#app").onclick = null; modo === "cand" ? candidato() : empresa(); });
+candidato();
+</script>
+</body>
+</html>
