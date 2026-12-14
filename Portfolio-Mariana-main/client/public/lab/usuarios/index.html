@@ -10,7 +10,6 @@
 <main class="wrap">
   <header class="top in-up">
     <h1>Usuários</h1>
-    <span class="tag mono"><i></i>Python · FastAPI</span>
   </header>
 
   <section class="grid g3" id="stats"></section>
@@ -28,7 +27,7 @@
 </main>
 
 <script type="module">
-import { $, esc, uid, initials, store, toast, sheet, countUp } from "../_ui/ui.js";
+import { $, esc, uid, initials, store, toast, sheet, countUp, icon } from "../_ui/ui.js";
 
 const db = store("usuarios", () => [
   ["Ana Ribeiro", "ana.ribeiro@email.com", "Admin", true],
@@ -51,7 +50,7 @@ function render() {
       <td><div class="row" style="flex-wrap:nowrap"><span class="av">${esc(initials(u.nome))}</span><div><b>${esc(u.nome)}</b><div class="muted" style="font-size:13px">${esc(u.email)}</div></div></div></td>
       <td class="hide-sm"><span class="chip out">${esc(u.perfil)}</span></td>
       <td><button class="chip ${u.ativo ? "dark" : ""}" data-toggle style="border:0;cursor:pointer"><i></i>${u.ativo ? "Ativo" : "Inativo"}</button></td>
-      <td style="text-align:right;white-space:nowrap"><button class="icon" data-edit aria-label="Editar">✎</button><button class="icon" data-del aria-label="Excluir">🗑</button></td>
+      <td style="text-align:right;white-space:nowrap"><button class="icon" data-edit aria-label="Editar">${icon("edit", 17)}</button><button class="icon" data-del aria-label="Excluir">${icon("trash", 17)}</button></td>
     </tr>`).join("") : `<tr><td colspan="4"><div class="empty"><b>Nada encontrado</b>Tente outro termo.</div></td></tr>`;
 }
 
@@ -87,7 +86,7 @@ $("#rows").onclick = (e) => {
   if (e.target.closest("[data-edit]")) form(u);
   if (e.target.closest("[data-toggle]")) { db.set(db.get().map((x) => (x.id === u.id ? { ...x, ativo: !x.ativo } : x))); render(); }
   if (e.target.closest("[data-del]")) {
-    tr.classList.add("out");
+    tr.classList.add("leaving");
     setTimeout(() => { db.set(db.get().filter((x) => x.id !== u.id)); render(); toast("Usuário excluído"); }, 280);
   }
 };

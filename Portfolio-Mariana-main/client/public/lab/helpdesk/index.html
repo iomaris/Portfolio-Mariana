@@ -23,7 +23,6 @@
 <main class="wrap">
   <header class="top in-up">
     <h1>Help Desk</h1>
-    <span class="tag mono"><i></i>PHP</span>
   </header>
   <section class="grid g4" id="stats"></section>
   <div class="row between in-up" style="--i:5;margin:16px 0 10px">
@@ -60,7 +59,7 @@ function render() {
   const order = { alta: 0, media: 1, baixa: 2 };
   const list = all.filter((t) => (f === "abertos" ? t.st < 2 : f === "resolvidos" ? t.st === 2 : true)).sort((a, b) => a.st - b.st || order[a.pri] - order[b.pri] || a.aberto - b.aberto);
   $("#list").innerHTML = list.map((t, i) => `<button class="tk in-up" style="--i:${i}" data-id="${t.id}"><span class="pri ${t.pri}" title="Prioridade ${PRI[t.pri]}"></span>
-    <span><span class="num">#${t.n}</span> <b>${esc(t.titulo)}</b><div class="muted" style="font-size:13px">${esc(t.autor)} · <span class="chip out" style="height:20px">${ST[t.st]}</span></div></span>${sla(t)}</button>`).join("")
+    <span><span class="num">#${t.n}</span> <b>${esc(t.titulo)}</b><div class="muted" style="font-size:13px">${esc(t.autor)}<span class="chip out" style="height:20px;margin-left:8px">${ST[t.st]}</span></div></span>${sla(t)}</button>`).join("")
     || `<div class="empty"><b>Nenhum chamado</b>Fila vazia por aqui.</div>`;
 }
 

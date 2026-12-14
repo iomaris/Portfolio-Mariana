@@ -18,6 +18,8 @@
   @media (max-width:640px){.flow{grid-template-columns:minmax(0,1fr)}}
   .flow div{padding:14px;border-radius:14px;background:var(--soft);transition:background .4s,color .4s}
   .flow div.hit{background:var(--ink);color:var(--bg)}
+  .over{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;margin-top:14px}
+  @media (max-width:1000px){.over{grid-template-columns:minmax(0,1fr)}}
   .log{display:grid;grid-template-columns:auto 1fr auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
   .log:last-child{border:0}
 </style>
@@ -27,21 +29,27 @@
 <div class="shell">
   <nav class="side" id="nav" aria-label="Módulos">
     <div class="brand">ERP</div>
-    <button data-v="geral" class="on">◎ Visão geral</button><button data-v="vendas">↗ Vendas</button><button data-v="estoque">▦ Estoque</button><button data-v="fin">$ Financeiro</button><button data-v="users">◉ Usuários</button><button data-v="audit">≡ Auditoria</button>
-    <span class="mono">Go</span>
+    <button data-v="geral" class="on" data-i="layout">Visão geral</button><button data-v="vendas" data-i="trend">Vendas</button><button data-v="estoque" data-i="box">Estoque</button><button data-v="fin" data-i="wallet">Financeiro</button><button data-v="users" data-i="users">Usuários</button><button data-v="audit" data-i="list">Auditoria</button>
   </nav>
   <main class="content" id="main"></main>
 </div>
 
 <script type="module">
-import { $, $$, esc, uid, store, toast, brl, num, countUp, barChart } from "../_ui/ui.js";
+import { $, $$, esc, uid, store, toast, brl, num, countUp, barChart, icon } from "../_ui/ui.js";
 
 // Os módulos compartilham um único estado: uma venda mexe em estoque, financeiro e auditoria de uma vez (no Go, numa transação).
-const db = store("erp", () => ({
+// Histórico de exemplo: vendas, compra e lançamentos já batem com o estoque e o caixa.
+const D = 864e5, agora0 = Date.now();
+const VENDAS0 = [["Bruno Costa", "Teclado", 3, 260, 4], ["Bruno Costa", "Mouse", 5, 120, 3], ["Ana Ribeiro", "Monitor 27\"", 2, 1600, 1.5], ["Bruno Costa", "Notebook", 1, 4200, 0.3]]
+  .map(([user, nome, qtd, preco, dias]) => ({ id: uid(), nome, qtd, total: qtd * preco, user, t: agora0 - dias * D }));
+const db = store("erp-v2", () => ({
   produtos: [["Notebook", 12, 4200], ["Monitor 27\"", 20, 1600], ["Teclado", 45, 260], ["Mouse", 60, 120], ["Cadeira", 8, 1350]].map(([nome, qtd, preco]) => ({ id: uid(), nome, qtd, preco })),
-  lanc: [{ id: uid(), desc: "Saldo inicial", valor: 25000, tipo: "receita", t: Date.now() - 864e5 * 7 }, { id: uid(), desc: "Aluguel do galpão", valor: -4800, tipo: "despesa", t: Date.now() - 864e5 * 5 }],
+  lanc: [{ id: uid(), desc: "Saldo inicial", valor: 25000, tipo: "receita", t: agora0 - D * 7 }, { id: uid(), desc: "Aluguel do galpão", valor: -4800, tipo: "despesa", t: agora0 - D * 5 },
+    { id: uid(), desc: "Compra: 10× Cadeira", valor: -9000, tipo: "despesa", t: agora0 - D * 2 },
+    ...VENDAS0.map((v) => ({ id: uid(), desc: `Venda: ${v.qtd}× ${v.nome}`, valor: v.total, tipo: "receita", t: v.t }))],
   users: [["Ana Ribeiro", "Admin"], ["Bruno Costa", "Vendas"], ["Carla Mendes", "Financeiro"], ["Diego Lima", "Estoque"]].map(([nome, papel]) => ({ id: uid(), nome, papel })),
-  audit: [], vendas: [],
+  vendas: VENDAS0,
+  audit: [...VENDAS0.map((v) => ({ id: uid(), user: v.user, acao: `vendeu ${v.qtd}× ${v.nome} (${brl(v.total)})`, t: v.t })), { id: uid(), user: "Diego Lima", acao: "repôs 10× Cadeira", t: agora0 - D * 2 }].sort((a, b) => a.t - b.t),
 }));
 const PERM = { Admin: ["vendas", "estoque", "fin", "users"], Vendas: ["vendas"], Financeiro: ["fin"], Estoque: ["estoque"] };
 let mod = "geral", quem = db.get().users[0].id;
@@ -57,7 +65,8 @@ const views = {
   geral() {
     const { produtos, lanc, vendas } = S(), caixa = lanc.reduce((s, l) => s + l.valor, 0), estoque = produtos.reduce((s, p) => s + p.qtd * p.preco, 0);
     return head("Visão geral") + `<section class="grid g4">${[["Caixa", caixa, brl], ["Valor em estoque", estoque, brl], ["Vendas", vendas.length, num], ["Faturado", vendas.reduce((s, v) => s + v.total, 0), brl]].map(([l, v], i) => `<div class="card stat in-up" style="--i:${i}"><span class="mono">${l}</span><b data-c="${v}" data-f="${i === 2 ? "n" : "b"}">0</b></div>`).join("")}</section>
-      <section class="card in-up" style="--i:5;margin-top:14px"><h2 style="font-size:16px;margin-bottom:12px">Estoque por produto</h2><div class="chart" style="max-width:640px">${barChart(produtos.map((p) => ({ l: p.nome, v: p.qtd })))}</div></section>`;
+      <div class="over"><section class="card in-up" style="--i:5"><h2 style="font-size:16px;margin-bottom:12px">Estoque por produto</h2><div class="chart">${barChart(produtos.map((p) => ({ l: p.nome, v: p.qtd })))}</div></section>
+      <section class="card in-up" style="--i:6"><h2 style="font-size:16px;margin-bottom:6px">Atividade recente</h2>${[...S().audit].reverse().slice(0, 5).map((a) => `<div class="log"><span class="av" style="width:28px;height:28px;font-size:11px">${esc(a.user[0])}</span><span><b>${esc(a.user.split(" ")[0])}</b> ${esc(a.acao)}</span><span class="muted" style="font-size:12px;white-space:nowrap">${hora(a.t)}</span></div>`).join("") || `<div class="empty"><b>Sem atividade</b></div>`}</section></div>`;
   },
   vendas() {
     if (!pode("vendas")) return head("Vendas") + bloqueado();
@@ -117,6 +126,7 @@ function render() {
   }));
 }
 
+$$("#nav button[data-i]").forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.i, 17)));
 $("#nav").onclick = (e) => { const b = e.target.closest("button[data-v]"); if (!b) return; mod = b.dataset.v; $$("#nav button").forEach((x) => x.classList.toggle("on", x === b)); render(); };
 render();
 </script>

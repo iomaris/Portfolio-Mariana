@@ -22,7 +22,6 @@
 <main class="wrap">
   <header class="top in-up">
     <h1>Tarefas</h1>
-    <span class="tag mono"><i></i>TypeScript · Express</span>
   </header>
 
   <form class="card row in-up" id="new" style="--i:1;margin-bottom:14px">
@@ -83,7 +82,7 @@ $("#board").addEventListener("click", (e) => {
   const t = db.get().find((x) => x.id === card.dataset.id);
   const mv = e.target.closest("[data-mv]");
   if (mv) move(t.id, COLS[COLS.findIndex(([k]) => k === t.status) + Number(mv.dataset.mv)][0]);
-  if (e.target.closest("[data-del]")) { card.classList.add("out"); setTimeout(() => { db.set(db.get().filter((x) => x.id !== t.id)); render(); }, 260); }
+  if (e.target.closest("[data-del]")) { card.classList.add("leaving"); setTimeout(() => { db.set(db.get().filter((x) => x.id !== t.id)); render(); }, 260); }
 });
 $("#board").addEventListener("dragstart", (e) => { const c = e.target.closest(".task"); c?.classList.add("drag"); e.dataTransfer.setData("text/plain", c?.dataset.id); });
 $("#board").addEventListener("dragend", (e) => e.target.closest(".task")?.classList.remove("drag"));

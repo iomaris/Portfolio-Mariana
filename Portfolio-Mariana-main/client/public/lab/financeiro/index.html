@@ -24,7 +24,6 @@
 <main class="wrap">
   <header class="top in-up">
     <h1>Controle financeiro</h1>
-    <span class="tag mono"><i></i>C++</span>
   </header>
 
   <div class="row between in-up" style="--i:1;margin-bottom:14px">
@@ -37,9 +36,9 @@
 </main>
 
 <script type="module">
-import { $, esc, uid, store, toast, sheet, seg, brl, num, countUp, today, addDays } from "../_ui/ui.js";
+import { $, esc, uid, store, toast, sheet, seg, brl, num, countUp, today, addDays, icon } from "../_ui/ui.js";
 
-const CATS = { Salário: "💼", Freelance: "🧾", Moradia: "🏠", Mercado: "🛒", Transporte: "🚌", Lazer: "🎬", Saúde: "🩺", Contas: "💡" };
+const CATS = { Salário: "briefcase", Freelance: "receipt", Moradia: "home", Mercado: "cart", Transporte: "bus", Lazer: "film", Saúde: "health", Contas: "bolt" };
 const ENTRADAS = ["Salário", "Freelance"];
 const db = store("financeiro", () => {
   const out = [], base = today().slice(0, 8);
@@ -79,7 +78,7 @@ function render() {
 function hist(ts) {
   const dias = [...new Set(ts.map((t) => t.data))].sort().reverse();
   $("#view").innerHTML = dias.map((d) => `<div class="dayh">${cap(new Date(d + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }))}</div>` +
-    ts.filter((t) => t.data === d).map((t, i) => `<div class="tx in-up" style="--i:${i}"><span class="ic">${CATS[t.cat] || "•"}</span><div><b style="font-size:14px">${esc(t.desc)}</b><div class="muted" style="font-size:12px">${t.cat}</div></div>
+    ts.filter((t) => t.data === d).map((t, i) => `<div class="tx in-up" style="--i:${i}"><span class="ic">${icon(CATS[t.cat])}</span><div><b style="font-size:14px">${esc(t.desc)}</b><div class="muted" style="font-size:12px">${t.cat}</div></div>
       <b class="${t.valor > 0 ? "pos" : ""}">${t.valor > 0 ? "+" : "−"} ${brl(Math.abs(t.valor))}</b><button class="icon" data-del="${t.id}" aria-label="Excluir">✕</button></div>`).join("")).join("")
     || `<div class="empty"><b>Sem lançamentos</b>Nada registrado neste mês.</div>`;
 }
@@ -92,7 +91,7 @@ function rel(ts, sai) {
   $("#view").innerHTML = `<div class="grid g2" style="gap:28px">
     <div><div class="row between" style="margin-bottom:12px"><h2 style="font-size:16px">Últimos 6 meses</h2><span class="row muted" style="font-size:12px;gap:12px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--accent)"></i> entradas</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--out,#c4c4c8)"></i> saídas</span></span></div>
       <div class="twobar">${serie.map(([e, s], i) => `<div class="mcol"><div class="pair"><i style="height:${(e / max) * 100}%;background:var(--accent);animation-delay:${i * 60}ms"></i><i style="height:${(s / max) * 100}%;background:var(--out,#c4c4c8);animation-delay:${i * 60 + 30}ms"></i></div><small>${nomeMes(meses[i], "short")}</small></div>`).join("")}</div></div>
-    <div><h2 style="font-size:16px;margin-bottom:12px">Para onde foi o dinheiro</h2><div class="cats">${cats.map(([c, v], i) => `<div class="in-up" style="--i:${i}"><div class="row between" style="font-size:14px;margin-bottom:6px"><span>${CATS[c]} ${c}</span><span><b>${brl(v)}</b> <span class="muted">${num((v / sai) * 100)}%</span></span></div><div class="bar"><i style="--w:${(v / cats[0][1]) * 100}%"></i></div></div>`).join("") || `<p class="muted">Sem saídas neste mês.</p>`}</div></div></div>`;
+    <div><h2 style="font-size:16px;margin-bottom:12px">Para onde foi o dinheiro</h2><div class="cats">${cats.map(([c, v], i) => `<div class="in-up" style="--i:${i}"><div class="row between" style="font-size:14px;margin-bottom:6px"><span class="row" style="gap:8px">${icon(CATS[c], 16)} ${c}</span><span><b>${brl(v)}</b> <span class="muted">${num((v / sai) * 100)}%</span></span></div><div class="bar"><i style="--w:${(v / cats[0][1]) * 100}%"></i></div></div>`).join("") || `<p class="muted">Sem saídas neste mês.</p>`}</div></div></div>`;
   requestAnimationFrame(() => $("#view").querySelectorAll(".bar i").forEach((b) => (b.style.width = b.style.getPropertyValue("--w"))));
 }
 
