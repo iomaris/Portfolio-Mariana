@@ -174,7 +174,7 @@ export default function Badge() {
                 <div className="mt-auto space-y-1 font-mono text-[9px] uppercase tracking-[0.14em] text-background/70 sm:text-[10px]">
                   <p>github.com/iomaris</p>
                   <p>linkedin · mariana-cardoso</p>
-                  <p className="pt-2 text-[#2563eb]">● Início imediato</p>
+                  <p className="pt-2 text-[#60a5fa]">● Início imediato</p>
                 </div>
                 {/* "código de barras" decorativo */}
                 <div aria-hidden className="mt-3 flex h-6 gap-[2px] opacity-60">
