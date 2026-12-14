@@ -1,0 +1,19 @@
+@font-face{font-family:"Caveat";src:url(fonts/caveat.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Nunito";src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"Nunito",system-ui,sans-serif;--font-head:"Caveat",cursive;--head-weight:700;
+--bg:#f6efdc;--surface:#fffdf6;--soft:#efe6cf;--line:#e2d6b8;--ink:#2b2620;--ink2:#4a4237;--muted:#7a6f5f;
+--accent:#2b2620;--on-accent:#fff8e1;--accent-soft:rgba(43,38,32,.1);--r:6px;--r-btn:10px}
+body{background-color:var(--bg);background-image:radial-gradient(rgba(43,38,32,.13) 1px,transparent 1px);background-size:22px 22px}
+.top h1{font-size:clamp(44px,7vw,64px)}
+.col{background:rgba(255,255,255,.35);border:1.5px dashed var(--line)}
+.col h2{font-family:"Caveat",cursive;font-size:26px}
+.task{border:0;border-radius:3px;box-shadow:0 10px 18px -12px rgba(60,40,10,.55);font-size:15px}
+.task b{font-family:"Caveat",cursive;font-size:24px;font-weight:700;line-height:1.05}
+.col[data-col=todo] .task{background:#fff1a8}
+.col[data-col=doing] .task{background:#cfe8ff}
+.col[data-col=done] .task{background:#d4f5d0}
+.task:nth-child(odd){transform:rotate(-1.2deg)}
+.task:nth-child(even){transform:rotate(1deg)}
+.task:hover{transform:rotate(0) translateY(-3px) scale(1.02)}
+.bar{height:10px;border-radius:3px;background:#efe6cf}
+.bar>i{background:repeating-linear-gradient(-45deg,#2b2620 0 8px,#4a4237 8px 16px)}

@@ -1,0 +1,16 @@
+@font-face{font-family:"Sora";src:url(fonts/sora.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"Sora",system-ui,sans-serif;--head-weight:700;
+--bg:#1e1b4b;--surface:rgba(255,255,255,.10);--soft:rgba(255,255,255,.12);--line:rgba(255,255,255,.22);--ink:#fff;--ink2:#e0e7ff;--muted:rgba(255,255,255,.72);
+--accent:#fff;--on-accent:#312e81;--accent-soft:rgba(255,255,255,.2);--r:26px}
+body{background:linear-gradient(135deg,#1e3a8a 0%,#6d28d9 55%,#db2777 100%) fixed;color:var(--ink)}
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(60px);opacity:.55;animation:drift 14s ease-in-out infinite alternate}
+body::before{width:420px;height:420px;background:#22d3ee;left:-120px;top:30%}
+body::after{width:360px;height:360px;background:#f472b6;right:-100px;top:-80px;animation-duration:18s}
+@keyframes drift{to{transform:translate(60px,-40px) scale(1.15)}}
+.card{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+.in{background:rgba(255,255,255,.12);border-color:var(--line);color:#fff}
+.in option{color:#1e1b4b}
+#swap{background:rgba(255,255,255,.14);border-color:var(--line);color:#fff}
+.top .tag{background:rgba(255,255,255,.12);border-color:var(--line)}
+.skel{background:linear-gradient(90deg,rgba(255,255,255,.08),rgba(255,255,255,.2),rgba(255,255,255,.08));background-size:200% 100%}
+.chip{background:rgba(255,255,255,.16);color:#fff}.chip.out{border-color:var(--line)}

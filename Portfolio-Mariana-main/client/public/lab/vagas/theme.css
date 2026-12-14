@@ -1,0 +1,13 @@
+@font-face{font-family:"Plex Sans";src:url(fonts/plexsans4.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Sans";src:url(fonts/plexsans7.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--font:"Plex Sans",system-ui,sans-serif;--head-weight:700;
+--bg:#f1f6f6;--surface:#fff;--soft:#e8f1f0;--line:#d7e4e3;--ink:#0b2a2a;--ink2:#28403f;--muted:#5b7473;
+--accent:#0f766e;--on-accent:#fff;--accent-soft:rgba(15,118,110,.15);--r:12px;--r-btn:8px}
+.top{background:var(--accent);color:#fff;margin:0 -9999px 22px;padding:26px 9999px 26px}
+.top .tag{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.25)}
+.top .tag i{background:#5eead4}
+.top .seg{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25)}
+.top .seg button{color:#ccfbf1}.top .seg button.on{color:var(--accent)}
+.top .seg .pill{background:#fff}
+.job.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.logo{border-radius:10px}

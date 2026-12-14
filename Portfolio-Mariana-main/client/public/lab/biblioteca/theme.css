@@ -1,0 +1,12 @@
+@font-face{font-family:"DM Serif";src:url(fonts/dmserif.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Lora";src:url(fonts/lora.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"Lora",Georgia,serif;--font-head:"DM Serif",Georgia,serif;--head-weight:400;
+--bg:#f2ebdd;--surface:#fbf7ee;--soft:#ece3d1;--line:#ddd0b6;--ink:#2a1f1a;--ink2:#4a3a30;--muted:#7a6a5c;
+--accent:#7a1f2b;--on-accent:#fbf3e6;--accent-soft:rgba(122,31,43,.12);--r:4px;--r-btn:3px}
+body{background-image:linear-gradient(rgba(122,31,43,.04) 1px,transparent 1px);background-size:100% 28px}
+.top{border-bottom:3px double var(--ink);margin-bottom:22px}
+.top h1{font-size:clamp(34px,5vw,52px)}
+.top .tag{border-radius:3px;background:transparent;border-color:var(--ink)}
+.cover b{font-family:"DM Serif",serif;font-size:19px;font-weight:400}
+.book b{font-family:"DM Serif",serif;font-weight:400;font-size:15px}
+.seg{border-radius:3px}.seg .pill,.seg button{border-radius:2px}

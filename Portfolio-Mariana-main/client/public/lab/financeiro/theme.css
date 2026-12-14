@@ -1,0 +1,9 @@
+@font-face{font-family:"DM Sans";src:url(fonts/dmsans.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"DM Sans",system-ui,sans-serif;--head-weight:700;
+--bg:#eef4ee;--surface:#fff;--soft:#e7efe7;--line:#d5e2d5;--ink:#0f2418;--ink2:#2c4637;--muted:#5d7466;
+--accent:#166534;--on-accent:#ecfdf3;--accent-soft:rgba(22,101,52,.15);--pos:#15803d;--neg:#b42318;--out:#f2a58e;--r:16px}
+.top{border-bottom:1px solid var(--line);margin-bottom:18px}
+.tx .ic{background:#dcefdf}
+#sum .card:nth-child(3){background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+#sum .card:nth-child(3) .mono{color:#a7dcb8}
+#sum .card:nth-child(3) b{color:var(--on-accent)!important}

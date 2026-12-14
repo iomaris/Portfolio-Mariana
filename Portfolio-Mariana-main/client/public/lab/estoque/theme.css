@@ -1,0 +1,14 @@
+@font-face{font-family:"Archivo";src:url(fonts/archivo.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"Archivo",system-ui,sans-serif;--head-weight:900;
+--bg:#e6e5df;--surface:#f7f6f2;--soft:#ecebe5;--line:#cfcdc4;--ink:#121212;--ink2:#333;--muted:#66645c;
+--accent:#ff5b14;--on-accent:#121212;--accent-soft:rgba(255,91,20,.18);--r:3px;--r-btn:3px}
+.top{position:relative;padding-bottom:30px}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:12px;height:8px;background:repeating-linear-gradient(-45deg,#121212 0 10px,#ffd000 10px 20px)}
+.top h1{text-transform:uppercase;letter-spacing:-.01em;font-stretch:90%}
+.top .tag{border-radius:3px;background:#121212;color:#ffd000;border-color:#121212}
+.top .tag i{background:#ffd000}
+.card{border-width:1.5px;border-color:#121212;box-shadow:4px 4px 0 #121212}
+.stat .mono{color:var(--ink)}
+.chip,.chip.dark,.seg,.seg .pill,.seg button{border-radius:2px}
+.btn.ghost{border-color:#121212}
+@media (max-width:600px){td:last-child{white-space:normal!important;width:92px}td:last-child .btn{width:100%;white-space:nowrap;font-size:12px;padding-inline:6px;justify-content:center;margin:2px 0}}

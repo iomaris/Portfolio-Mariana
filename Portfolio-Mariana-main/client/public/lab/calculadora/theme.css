@@ -1,0 +1,10 @@
+@font-face{font-family:"Space Grotesk";src:url(fonts/spacegrotesk.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"Space Grotesk",system-ui,sans-serif;--head-weight:700;
+--bg:#0b0f0d;--surface:#121816;--soft:#1a221f;--line:#24302b;--ink:#eafaf1;--ink2:#b9cbc1;--muted:#7f9389;
+--accent:#3ddc84;--on-accent:#03140a;--accent-soft:rgba(61,220,132,.16);--pos:#3ddc84;--neg:#ff6b6b;--r:20px}
+body{background:radial-gradient(800px 400px at 80% -10%,rgba(61,220,132,.12),transparent 60%),var(--bg)}
+.saldo{color:var(--accent);text-shadow:0 0 40px rgba(61,220,132,.35)}
+.saldo.neg{color:var(--neg);text-shadow:0 0 40px rgba(255,107,107,.3)}
+.in{background:var(--soft);border-color:var(--line)}
+.top .tag{background:var(--soft);border-color:var(--line)}
+input[type=range]{accent-color:var(--accent)}

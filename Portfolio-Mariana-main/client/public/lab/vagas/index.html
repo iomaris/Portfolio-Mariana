@@ -15,6 +15,7 @@
   .detail ul{padding-left:18px;margin:8px 0 0;color:var(--ink2)}
   .detail li{margin-bottom:4px}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <main class="wrap">
@@ -28,7 +29,7 @@
 <script type="module">
 import { $, esc, uid, store, toast, sheet, seg, today, addDays } from "../_ui/ui.js";
 
-const EMPRESAS = { nuvem: ["Nuvem Labs", "#18181b"], aurora: ["Aurora Saúde", "#3f3f46"], trilha: ["Trilha Educação", "#57534e"], porto: ["Porto Logística", "#27272a"] };
+const EMPRESAS = { nuvem: ["Nuvem Labs", "#0f766e"], aurora: ["Aurora Saúde", "#e4572e"], trilha: ["Trilha Educação", "#4338ca"], porto: ["Porto Logística", "#b45309"] };
 const db = store("vagas", () => ({
   vagas: [
     ["nuvem", "Desenvolvedora Front-end Júnior", "Remoto", "Júnior", "R$ 3.500 – 4.500", ["React e TypeScript", "Git no dia a dia", "Noções de acessibilidade"], 2],

@@ -1,0 +1,12 @@
+@font-face{font-family:"Bricolage";src:url(fonts/bricolage.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"Bricolage",system-ui,sans-serif;--head-weight:800;
+--bg:#fffcf5;--surface:#fff;--soft:#f6f1e7;--line:#ece4d4;--ink:#1b1b1b;--ink2:#3a3a3a;--muted:#6f6a60;
+--accent:#ff5a36;--on-accent:#fff;--accent-soft:rgba(255,90,54,.18);--r:24px}
+.top h1{font-size:clamp(36px,6vw,58px);letter-spacing:-.04em}
+.prod{border:0;box-shadow:0 2px 0 var(--line)}
+.prod:nth-child(8n+1) .ph{background:#d9f2e6}.prod:nth-child(8n+2) .ph{background:#ffe1d1}.prod:nth-child(8n+3) .ph{background:#e7e1ff}.prod:nth-child(8n+4) .ph{background:#fff2b8}
+.prod:nth-child(8n+5) .ph{background:#d6ecff}.prod:nth-child(8n+6) .ph{background:#ffd9e6}.prod:nth-child(8n+7) .ph{background:#e2f0c9}.prod:nth-child(8n+8) .ph{background:#ffe7c2}
+.line .ph{background:#fff2b8}
+.cartbtn .n{background:var(--accent)}
+.fly{background:var(--accent)}
+.steps i.on{background:var(--accent)}

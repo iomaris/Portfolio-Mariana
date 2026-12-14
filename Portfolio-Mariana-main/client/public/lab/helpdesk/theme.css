@@ -1,0 +1,10 @@
+@font-face{font-family:"Rubik";src:url(fonts/rubik.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"Rubik",system-ui,sans-serif;--head-weight:700;
+--bg:#f5f3ff;--surface:#fff;--soft:#efeafe;--line:#e2dbfb;--ink:#1e1b3a;--ink2:#3c3766;--muted:#6e6a91;
+--accent:#6d28d9;--on-accent:#fff;--accent-soft:rgba(109,40,217,.15);--r:18px}
+body{background:linear-gradient(180deg,#ede9fe 0,var(--bg) 260px)}
+.pri{width:6px}.pri.alta{background:#ef4444}.pri.media{background:#f59e0b}.pri.baixa{background:#22c55e}
+.msg{border-radius:18px 18px 18px 4px}
+.msg.agente{background:var(--accent);color:#fff;border-radius:18px 18px 4px 18px}
+.sla .bar>i{background:#a78bfa}
+#stats .card:nth-child(3) b{color:#ef4444}
