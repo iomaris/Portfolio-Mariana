@@ -12,7 +12,7 @@
   .cover b{font-size:17px;line-height:1.1;letter-spacing:-.02em}
   .cover small{font-size:11px;opacity:.75}
   .cover::after{content:"";position:absolute;right:-30%;top:40%;width:90%;aspect-ratio:1;border-radius:50%;border:1px solid rgba(255,255,255,.18)}
-  .cover.lent{filter:grayscale(1) brightness(1.4)}
+  .cover.lent{filter:saturate(.3);opacity:.8}
   .badge{position:absolute;top:10px;right:10px;z-index:1;background:var(--surface);color:var(--ink);font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px}
 </style>
 <link rel="stylesheet" href="theme.css">
@@ -21,7 +21,6 @@
 <main class="wrap">
   <header class="top in-up">
     <h1>Biblioteca</h1>
-    <span class="tag mono"><i></i>PHP · SQLite</span>
   </header>
 
   <div class="row between in-up" style="--i:1;margin-bottom:18px">

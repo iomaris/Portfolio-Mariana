@@ -24,13 +24,13 @@
 </head>
 <body>
 <main class="box">
-  <header class="row between in-up" style="margin-bottom:16px"><h1 style="font-size:22px;font-weight:900">Autenticação</h1><span class="tag mono" style="display:inline-flex;gap:8px;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface)">Node.js</span></header>
+  <header class="in-up" style="margin-bottom:18px;text-align:center"><h1 style="font-size:26px;font-weight:800;letter-spacing:-.02em">Autenticação</h1></header>
   <section class="card in-up" style="--i:1;padding:28px" id="app"></section>
   <p class="muted in-up" style="--i:2;text-align:center;font-size:12px;margin-top:12px">Conta de teste: <b>admin@demo.com</b> · <b>Demo@1234</b></p>
 </main>
 
 <script type="module">
-import { $, esc, store, toast, seg } from "../_ui/ui.js";
+import { $, esc, store, toast, seg, icon } from "../_ui/ui.js";
 
 // No navegador a senha vira hash PBKDF2; no back-end em Node a senha é guardada com bcrypt.
 const enc = new TextEncoder();
@@ -51,19 +51,19 @@ const forca = (p) => [p.length >= 8, /[A-Z]/.test(p) && /[a-z]/.test(p), /\d/.te
 const PERMS = { admin: ["Ver painel", "Editar conteúdo", "Gerenciar usuários", "Ver relatórios"], user: ["Ver painel", "Editar conteúdo"] };
 
 function telaLogin(modo = "entrar") {
-  $("#app").innerHTML = `<div class="lock">🔒</div>
+  $("#app").innerHTML = `<div class="lock">${icon("lock", 24)}</div>
     <div style="display:flex;justify-content:center;margin-bottom:22px"><div class="seg" id="modo"><button data-v="entrar" class="${modo === "entrar" ? "on" : ""}">Entrar</button><button data-v="criar" class="${modo === "criar" ? "on" : ""}">Criar conta</button></div></div>
     <form class="stack" novalidate>
       ${modo === "criar" ? `<label class="field"><span>Nome</span><input class="in" name="nome" autocomplete="name" required></label>` : ""}
       <label class="field"><span>E-mail</span><input class="in" name="email" type="email" autocomplete="email" required></label>
-      <label class="field"><span>Senha</span><div class="pw"><input class="in" name="senha" type="password" autocomplete="${modo === "criar" ? "new-password" : "current-password"}" required><button type="button" class="icon" data-eye aria-label="Mostrar senha">👁</button></div>
+      <label class="field"><span>Senha</span><div class="pw"><input class="in" name="senha" type="password" autocomplete="${modo === "criar" ? "new-password" : "current-password"}" required><button type="button" class="icon" data-eye aria-label="Mostrar senha">${icon("eye")}</button></div>
         ${modo === "criar" ? `<div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><small class="muted" id="dica">8+ caracteres, maiúscula, número e símbolo.</small>` : ""}</label>
       <p class="neg" id="err" style="font-size:13px;min-height:18px" role="alert"></p>
       <button class="btn" style="width:100%">${modo === "criar" ? "Criar conta" : "Entrar"}</button>
     </form>`;
   seg($("#modo"), (v) => telaLogin(v));
   const f = $("form"), err = (m) => { $("#err").textContent = m; f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); };
-  $("[data-eye]").onclick = () => { const i = $("[name=senha]"); i.type = i.type === "password" ? "text" : "password"; };
+  $("[data-eye]").onclick = (e) => { const i = $("[name=senha]"), show = i.type === "password"; i.type = show ? "text" : "password"; e.currentTarget.innerHTML = icon(show ? "eyeOff" : "eye"); e.currentTarget.setAttribute("aria-label", show ? "Ocultar senha" : "Mostrar senha"); };
   if (modo === "criar") $("[name=senha]").oninput = (e) => ($("#meter").className = "meter s" + forca(e.target.value));
   f.onsubmit = async (e) => {
     e.preventDefault();

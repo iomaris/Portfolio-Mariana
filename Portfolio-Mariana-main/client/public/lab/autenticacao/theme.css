@@ -14,3 +14,4 @@ body::after{width:320px;height:320px;background:#8b5cf6;opacity:.35;right:6%;bot
 .tok{background:rgba(255,255,255,.05)}
 .tok span:nth-child(1){color:#f472b6}.tok span:nth-child(2){color:#a78bfa}.tok span:nth-child(3){color:#38bdf8}
 .perm{border-color:var(--line)}
+.lock{color:#fff}

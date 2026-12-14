@@ -79,7 +79,10 @@ export function seg(el, onChange) {
 }
 
 // Gráficos em SVG, desenhados com animação.
-export function lineChart(values, { w = 600, h = 180, labels = [] } = {}) {
+// Largura do desenho perto da largura real: o texto do gráfico não encolhe no celular.
+const chartW = () => Math.round(Math.min(600, Math.max(300, innerWidth - 80)));
+
+export function lineChart(values, { w = chartW(), h = 180, labels = [] } = {}) {
   if (!values.length) return "";
   const max = Math.max(...values), min = Math.min(...values), pad = 6;
   const x = (i) => (values.length === 1 ? w / 2 : (i / (values.length - 1)) * w);
@@ -87,15 +90,21 @@ export function lineChart(values, { w = 600, h = 180, labels = [] } = {}) {
   const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const len = Math.ceil(values.reduce((s, v, i) => (i ? s + Math.hypot(x(i) - x(i - 1), y(v) - y(values[i - 1])) : 0), 0)) + 10;
   const area = `${d} L${w} ${h} L0 ${h} Z`;
-  const lab = labels.map((l, i) => `<text x="${x(i)}" y="${h + 18}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${esc(l)}</text>`).join("");
-  return `<svg viewBox="0 0 ${w} ${h + (labels.length ? 24 : 0)}" role="img" aria-label="Gráfico de linha">
+  // Rótulos: menos rótulos quando o gráfico é estreito; o primeiro e o último não saem da borda.
+  const idx = labels.map((l, i) => (l ? i : -1)).filter((i) => i >= 0);
+  let k = 1;
+  while ((idx.length / k) * 64 > w) k++;
+  const keep = new Set(idx.filter((_, n) => n % k === 0));
+  const anchor = (i) => (x(i) < 30 ? "start" : x(i) > w - 30 ? "end" : "middle");
+  const lab = [...keep].map((i) => `<text x="${x(i)}" y="${h + 18}" text-anchor="${anchor(i)}" font-size="11" style="fill:var(--muted)">${esc(labels[i])}</text>`).join("");
+  return `<svg viewBox="0 0 ${w} ${h + (labels.length ? 24 : 0)}" role="img" aria-label="Gráfico de linha" style="overflow:visible">
     <defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".18"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity="0"/></linearGradient></defs>
     <path d="${area}" fill="url(#lg)" class="pop"/>
     <path d="${d}" fill="none" style="stroke:var(--accent);--len:${len}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" class="draw"/>
     <circle cx="${x(values.length - 1)}" cy="${y(values.at(-1))}" r="4.5" style="fill:var(--accent);animation-delay:1.2s" class="pop"/>${lab}</svg>`;
 }
 
-export function barChart(items, { w = 600, h = 180, fmt = (v) => num(v) } = {}) {
+export function barChart(items, { w = chartW(), h = 180, fmt = (v) => num(v) } = {}) {
   if (!items.length) return "";
   const max = Math.max(...items.map((i) => i.v), 1), gap = 12, bw = (w - gap * (items.length - 1)) / items.length;
   return `<svg viewBox="0 0 ${w} ${h + 40}" role="img" aria-label="Gráfico de barras">${items.map((it, i) => {
@@ -117,3 +126,51 @@ export function donut(parts, { size = 160, stroke = 22 } = {}) {
 }
 
 export const shades = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
+
+// Ícones de linha (24×24, traço herda a cor do texto).
+const ICONS = {
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.3 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+  cart: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 18v3M16 18v3"/><circle cx="8" cy="14.5" r=".5"/><circle cx="16" cy="14.5" r=".5"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  health: '<path d="M12 20s-8-4.5-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.5 12 20 12 20z"/><path d="M8 12h2l1-2 2 4 1-2h2"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  dot: '<circle cx="12" cy="12" r="3"/>',
+  layout: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  box: '<path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>',
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+};
+export const icon = (name, size = 18) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.dot}</svg>`;
+
+// Números dos cartões nunca vazam: se não cabem, a fonte diminui até caber.
+const fitStat = (el) => {
+  el.style.fontSize = "";
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth + 1 && size > 14) el.style.fontSize = `${--size}px`;
+};
+let fitQueued = false;
+const fitAll = () => {
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(() => {
+    fitQueued = false;
+    // Cartões lado a lado ficam com o mesmo tamanho de número: o do que precisou diminuir mais.
+    const groups = new Map();
+    document.querySelectorAll(".stat b").forEach((b) => { fitStat(b); const g = b.closest(".stat").parentElement; groups.set(g, [...(groups.get(g) || []), b]); });
+    groups.forEach((bs) => { const min = Math.min(...bs.map((b) => parseFloat(getComputedStyle(b).fontSize))); bs.forEach((b) => (b.style.fontSize = `${min}px`)); });
+  });
+};
+new MutationObserver(fitAll).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+addEventListener("resize", fitAll);
+document.fonts?.ready.then(fitAll);

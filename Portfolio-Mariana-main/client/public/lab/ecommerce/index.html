@@ -5,7 +5,10 @@
 <title>E-commerce · Mariana Cardoso</title>
 <link rel="stylesheet" href="../_ui/ui.css">
 <style>
-  .shop{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  .shop{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media (max-width:900px){.shop{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:640px){.shop{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+  .cartbtn .n:empty{display:none}
   .prod{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:transform .4s var(--ease),box-shadow .4s}
   .prod:hover{transform:translateY(-4px);box-shadow:0 24px 40px -28px rgba(0,0,0,.4)}
   .ph{aspect-ratio:1;background:var(--soft);display:grid;place-items:center;position:relative}
@@ -32,11 +35,11 @@
 <main class="wrap">
   <header class="top in-up">
     <h1>Loja</h1>
-    <div class="row"><span class="tag mono hide-sm"><i></i>TypeScript · SQLite</span><button class="btn ghost cartbtn" id="cart">Carrinho<span class="n" id="n">0</span></button></div>
+    <div class="row"><button class="btn ghost" id="orders">Pedidos</button><button class="btn ghost cartbtn" id="cart">Carrinho<span class="n" id="n">0</span></button></div>
   </header>
   <div class="row between in-up" style="--i:1;margin-bottom:16px">
     <div class="seg" id="cat"><button data-v="" class="on">Tudo</button><button data-v="Casa">Casa</button><button data-v="Escritório">Escritório</button><button data-v="Viagem">Viagem</button></div>
-    <button class="btn sm ghost" id="orders">Pedidos</button>
+    
   </div>
   <section class="shop" id="shop"></section>
 </main>
@@ -68,7 +71,7 @@ let cat = "";
 
 const count = () => Object.values(cart.get()).reduce((s, q) => s + q, 0);
 const subtotal = () => Object.entries(cart.get()).reduce((s, [id, q]) => s + P[id].preco * q, 0);
-function badge() { const n = $("#n"); n.textContent = count(); n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump"); }
+function badge() { const n = $("#n"); n.textContent = count() || ""; n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump"); }
 
 function renderShop() {
   $("#shop").innerHTML = PRODUTOS.filter((p) => !cat || p.cat === cat).map((p, i) => `<article class="prod in-up" style="--i:${i}">
@@ -129,7 +132,7 @@ $("#shop").onclick = (e) => { const b = e.target.closest("[data-add]"); if (!b) 
 $("#cart").onclick = openCart;
 $("#orders").onclick = openOrders;
 seg($("#cat"), (v) => { cat = v; renderShop(); });
-$("#n").textContent = count();
+$("#n").textContent = count() || "";
 renderShop();
 </script>
 </body>
