@@ -1,0 +1,11 @@
+@font-face{font-family:"Public Sans";src:url(fonts/publicsans.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"Public Sans",system-ui,sans-serif;--head-weight:800;
+--bg:#f1f5f9;--surface:#fff;--soft:#eef2f7;--line:#e2e8f0;--ink:#0f172a;--ink2:#334155;--muted:#64748b;
+--accent:#f59e0b;--on-accent:#1c1206;--accent-soft:rgba(245,158,11,.2);--r:12px;--r-btn:10px}
+.side{background:#0f172a}
+.brand{color:var(--accent)}
+.side button{color:#94a3b8}
+.side button.on{background:#1e293b;color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+.flow div.hit{background:var(--accent);color:var(--on-accent)}
+.av{background:#1e293b;color:var(--accent)}
+.stat b{font-size:clamp(20px,2.4vw,28px)}

@@ -1,0 +1,19 @@
+@font-face{font-family:"JetBrains";src:url(fonts/jetbrains.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{--font:"JetBrains",ui-monospace,monospace;--font-mono:"JetBrains",ui-monospace,monospace;--head-weight:800;
+--bg:#0d1117;--surface:#161b22;--soft:#1f2630;--line:#30363d;--ink:#e6edf3;--ink2:#c9d1d9;--muted:#8b949e;
+--accent:#3fb950;--on-accent:#04260f;--accent-soft:rgba(63,185,80,.18);--r:10px;--r-btn:8px}
+body{font-size:14px}
+.top h1::before{content:"$ ";color:var(--accent)}
+.top h1::after{content:"_";color:var(--accent);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.top .tag{background:var(--soft);border-color:var(--line)}
+.ep:hover{background:var(--soft)}
+.ep.on{border-color:var(--accent);background:var(--soft)}
+.m{background:#1f6feb33;color:#58a6ff}
+.m.POST{background:#23863633;color:#3fb950}
+.m.PUT{background:#9e6a0333;color:#d29922}
+.m.DELETE{background:#da363333;color:#f85149;border:0}
+pre{background:#010409;border:1px solid var(--line)}
+pre .k{color:#79c0ff}pre .s{color:#a5d6ff}pre .n{color:#ffa657}
+.url{background:var(--soft);border-color:var(--line)}
+textarea.code,.in{background:var(--soft);border-color:var(--line)}

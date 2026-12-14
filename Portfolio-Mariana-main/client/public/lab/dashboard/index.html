@@ -16,6 +16,7 @@
   .delta{font-size:12px;font-weight:800;margin-top:4px}
   pre.sql{margin:0;padding:14px;border-radius:12px;background:#18181b;color:#e7e5e4;font:12px/1.6 Plex,monospace;white-space:pre-wrap}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <main class="wrap">
@@ -74,7 +75,7 @@ function render() {
   const can = CANAIS.map((c, i) => ({ l: c, v: atual.filter((p) => p.canal === c).length, c: shades[i] }));
   $("#donut").innerHTML = donut(can);
   $("#leg").innerHTML = can.map((c) => `<div><i style="background:${c.c}"></i>${c.l}<b>${num((c.v / atual.length) * 100)}%</b></div>`).join("");
-  const cats = [...new Set(PRODUTOS.map((p) => p[1]))].map((c) => ({ l: c, v: soma(atual.filter((p) => p.cat === c), (p) => p.total) })).sort((x, y) => y.v - x.v);
+  const cats = [...new Set(PRODUTOS.map((p) => p[1]))].map((c) => ({ l: c, v: soma(atual.filter((p) => p.cat === c), (p) => p.total) })).sort((x, y) => y.v - x.v).map((c, i) => ({ ...c, c: shades[i] }));
   $("#bars").innerHTML = barChart(cats, { fmt: (v) => "R$ " + num(v / 1000, 1) + " mil" });
   topRows = PRODUTOS.map(([n]) => { const its = atual.filter((p) => p.prod === n); return [n, soma(its, (p) => p.qtd), soma(its, (p) => p.total)]; }).sort((x, y) => y[2] - x[2]).slice(0, 5);
   $("#top").innerHTML = `<tbody>${topRows.map(([n, q, t], i) => `<tr class="in-up" style="--i:${i}"><td><b>${esc(n)}</b><div class="muted" style="font-size:12px">${num(q)} un.</div></td><td style="text-align:right"><b>${brl(t)}</b></td></tr>`).join("")}</tbody>`;

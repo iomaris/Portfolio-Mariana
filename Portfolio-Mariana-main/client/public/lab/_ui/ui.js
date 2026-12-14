@@ -87,12 +87,12 @@ export function lineChart(values, { w = 600, h = 180, labels = [] } = {}) {
   const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const len = Math.ceil(values.reduce((s, v, i) => (i ? s + Math.hypot(x(i) - x(i - 1), y(v) - y(values[i - 1])) : 0), 0)) + 10;
   const area = `${d} L${w} ${h} L0 ${h} Z`;
-  const lab = labels.map((l, i) => `<text x="${x(i)}" y="${h + 18}" text-anchor="middle" font-size="11" fill="#6b6b72">${esc(l)}</text>`).join("");
+  const lab = labels.map((l, i) => `<text x="${x(i)}" y="${h + 18}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${esc(l)}</text>`).join("");
   return `<svg viewBox="0 0 ${w} ${h + (labels.length ? 24 : 0)}" role="img" aria-label="Gráfico de linha">
-    <defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#18181b" stop-opacity=".12"/><stop offset="1" stop-color="#18181b" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--accent)" stop-opacity=".18"/><stop offset="1" style="stop-color:var(--accent)" stop-opacity="0"/></linearGradient></defs>
     <path d="${area}" fill="url(#lg)" class="pop"/>
-    <path d="${d}" fill="none" stroke="#18181b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" class="draw" style="--len:${len}"/>
-    <circle cx="${x(values.length - 1)}" cy="${y(values.at(-1))}" r="4.5" fill="#18181b" class="pop" style="animation-delay:1.2s"/>${lab}</svg>`;
+    <path d="${d}" fill="none" style="stroke:var(--accent);--len:${len}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" class="draw"/>
+    <circle cx="${x(values.length - 1)}" cy="${y(values.at(-1))}" r="4.5" style="fill:var(--accent);animation-delay:1.2s" class="pop"/>${lab}</svg>`;
 }
 
 export function barChart(items, { w = 600, h = 180, fmt = (v) => num(v) } = {}) {
@@ -100,20 +100,20 @@ export function barChart(items, { w = 600, h = 180, fmt = (v) => num(v) } = {}) 
   const max = Math.max(...items.map((i) => i.v), 1), gap = 12, bw = (w - gap * (items.length - 1)) / items.length;
   return `<svg viewBox="0 0 ${w} ${h + 40}" role="img" aria-label="Gráfico de barras">${items.map((it, i) => {
     const bh = Math.max(2, (it.v / max) * h), x = i * (bw + gap);
-    return `<g><rect class="grow" style="--i:${i}" x="${x}" y="${h - bh}" width="${bw}" height="${bh}" rx="6" fill="${it.c || "#18181b"}"/>
-      <text x="${x + bw / 2}" y="${h + 18}" text-anchor="middle" font-size="11" fill="#6b6b72">${esc(it.l)}</text>
-      <text x="${x + bw / 2}" y="${h - bh - 8}" text-anchor="middle" font-size="11" font-weight="700" fill="#18181b" class="pop" style="animation-delay:${0.5 + i * 0.06}s">${esc(fmt(it.v))}</text></g>`;
+    return `<g><rect class="grow" x="${x}" y="${h - bh}" width="${bw}" height="${bh}" rx="6" style="--i:${i};fill:${it.c || "var(--accent)"}"/>
+      <text x="${x + bw / 2}" y="${h + 18}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${esc(it.l)}</text>
+      <text x="${x + bw / 2}" y="${h - bh - 8}" text-anchor="middle" font-size="11" font-weight="700" class="pop" style="fill:var(--ink);animation-delay:${0.5 + i * 0.06}s">${esc(fmt(it.v))}</text></g>`;
   }).join("")}</svg>`;
 }
 
 export function donut(parts, { size = 160, stroke = 22 } = {}) {
   const total = parts.reduce((s, p) => s + p.v, 0) || 1, r = (size - stroke) / 2, c = 2 * Math.PI * r;
   let acc = 0;
-  const shades = ["#18181b", "#52525b", "#8f8f96", "#c4c4c8", "#e3e2de"];
+  const shades = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];
   return `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Gráfico de rosca"><g transform="rotate(-90 ${size / 2} ${size / 2})">${parts.map((p, i) => {
     const len = (p.v / total) * c, off = acc; acc += len;
-    return `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${p.c || shades[i % 5]}" stroke-width="${stroke}" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-off}" class="pop" style="animation-delay:${i * 0.08}s"/>`;
+    return `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${stroke}" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-off}" class="pop" style="stroke:${p.c || shades[i % 5]};animation-delay:${i * 0.08}s"/>`;
   }).join("")}</g></svg>`;
 }
 
-export const shades = ["#18181b", "#52525b", "#8f8f96", "#c4c4c8", "#e3e2de"];
+export const shades = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)"];

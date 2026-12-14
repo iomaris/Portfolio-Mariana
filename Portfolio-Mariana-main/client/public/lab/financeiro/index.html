@@ -18,6 +18,7 @@
   .mcol .pair i{width:min(16px,40%);border-radius:5px 5px 2px 2px;transform-origin:bottom;animation:grow .9s var(--ease) both}
   .mcol small{font-size:11px;color:var(--muted);text-transform:capitalize}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <main class="wrap">
@@ -89,8 +90,8 @@ function rel(ts, sai) {
   const max = Math.max(1, ...serie.flat());
   const cats = Object.entries(ts.filter((t) => t.valor < 0).reduce((a, t) => ((a[t.cat] = (a[t.cat] || 0) - t.valor), a), {})).sort((a, b) => b[1] - a[1]);
   $("#view").innerHTML = `<div class="grid g2" style="gap:28px">
-    <div><div class="row between" style="margin-bottom:12px"><h2 style="font-size:16px">Últimos 6 meses</h2><span class="row muted" style="font-size:12px;gap:12px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--ink)"></i> entradas</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#c4c4c8"></i> saídas</span></span></div>
-      <div class="twobar">${serie.map(([e, s], i) => `<div class="mcol"><div class="pair"><i style="height:${(e / max) * 100}%;background:var(--ink);animation-delay:${i * 60}ms"></i><i style="height:${(s / max) * 100}%;background:#c4c4c8;animation-delay:${i * 60 + 30}ms"></i></div><small>${nomeMes(meses[i], "short")}</small></div>`).join("")}</div></div>
+    <div><div class="row between" style="margin-bottom:12px"><h2 style="font-size:16px">Últimos 6 meses</h2><span class="row muted" style="font-size:12px;gap:12px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--accent)"></i> entradas</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--out,#c4c4c8)"></i> saídas</span></span></div>
+      <div class="twobar">${serie.map(([e, s], i) => `<div class="mcol"><div class="pair"><i style="height:${(e / max) * 100}%;background:var(--accent);animation-delay:${i * 60}ms"></i><i style="height:${(s / max) * 100}%;background:var(--out,#c4c4c8);animation-delay:${i * 60 + 30}ms"></i></div><small>${nomeMes(meses[i], "short")}</small></div>`).join("")}</div></div>
     <div><h2 style="font-size:16px;margin-bottom:12px">Para onde foi o dinheiro</h2><div class="cats">${cats.map(([c, v], i) => `<div class="in-up" style="--i:${i}"><div class="row between" style="font-size:14px;margin-bottom:6px"><span>${CATS[c]} ${c}</span><span><b>${brl(v)}</b> <span class="muted">${num((v / sai) * 100)}%</span></span></div><div class="bar"><i style="--w:${(v / cats[0][1]) * 100}%"></i></div></div>`).join("") || `<p class="muted">Sem saídas neste mês.</p>`}</div></div></div>`;
   requestAnimationFrame(() => $("#view").querySelectorAll(".bar i").forEach((b) => (b.style.width = b.style.getPropertyValue("--w"))));
 }

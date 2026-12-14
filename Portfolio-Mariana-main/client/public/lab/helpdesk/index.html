@@ -17,6 +17,7 @@
   .msg small{display:block;font-size:11px;opacity:.6;margin-bottom:4px}
   .num{font-family:Plex,monospace;font-size:11px;color:var(--muted)}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <main class="wrap">
@@ -49,7 +50,7 @@ function sla(t) {
   if (t.st === 2) return `<span class="chip">Resolvido</span>`;
   const total = SLA_H[t.pri] * h, resta = t.aberto + total - agora(), pct = Math.max(0, Math.min(100, (1 - resta / total) * 100));
   const txt = resta <= 0 ? "SLA estourado" : resta < h ? `${Math.ceil(resta / 6e4)} min` : `${Math.floor(resta / h)} h restantes`;
-  return `<div class="sla"><div class="bar"><i style="--w:${pct}%;${resta <= 0 ? "" : pct > 75 ? "" : "background:#8f8f96"}"></i></div><small>${txt}</small></div>`;
+  return `<div class="sla"><div class="bar"><i style="--w:${pct}%;${resta <= 0 || pct > 75 ? "background:#ef4444" : ""}"></i></div><small>${txt}</small></div>`;
 }
 
 function render() {
