@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controle financeiro · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .month{display:flex;align-items:center;gap:6px}
+  .month b{min-width:130px;text-align:center;font-size:15px}
+  .dayh{font-size:12px;color:var(--muted);font-weight:700;padding:14px 0 4px}
+  .tx{display:grid;grid-template-columns:36px 1fr auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .tx .ic{width:36px;height:36px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:16px}
+  .cats{display:grid;gap:12px;margin-top:6px}
+  .cats .row{flex-wrap:nowrap}
+  .twobar{display:flex;gap:4px;align-items:end;height:150px}
+  .mcol{flex:1;display:grid;gap:6px;justify-items:center}
+  .mcol .pair{display:flex;gap:3px;align-items:end;height:130px;width:100%;justify-content:center}
+  .mcol .pair i{width:min(16px,40%);border-radius:5px 5px 2px 2px;transform-origin:bottom;animation:grow .9s var(--ease) both}
+  .mcol small{font-size:11px;color:var(--muted);text-transform:capitalize}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Controle financeiro</h1>
+    <span class="tag mono"><i></i>C++</span>
+  </header>
+
+  <div class="row between in-up" style="--i:1;margin-bottom:14px">
+    <div class="month"><button class="icon" id="prev" aria-label="Mês anterior">‹</button><b id="mes"></b><button class="icon" id="next" aria-label="Próximo mês">›</button></div>
+    <div class="row"><div class="seg" id="tab"><button data-v="hist" class="on">Histórico</button><button data-v="rel">Relatório</button></div><button class="btn" id="add">+ Lançamento</button></div>
+  </div>
+
+  <section class="grid g3" id="sum"></section>
+  <section class="card in-up" style="--i:5;margin-top:14px" id="view"></section>
+</main>
+
+<script type="module">
+import { $, esc, uid, store, toast, sheet, seg, brl, num, countUp, today, addDays } from "../_ui/ui.js";
+
+const CATS = { Salário: "💼", Freelance: "🧾", Moradia: "🏠", Mercado: "🛒", Transporte: "🚌", Lazer: "🎬", Saúde: "🩺", Contas: "💡" };
+const ENTRADAS = ["Salário", "Freelance"];
+const db = store("financeiro", () => {
+  const out = [], base = today().slice(0, 8);
+  for (let m = 0; m < 6; m++) {
+    const d = new Date(base + "15T12:00"); d.setMonth(d.getMonth() - m);
+    const ym = d.toISOString().slice(0, 7), j = (n) => `${ym}-${String(n).padStart(2, "0")}`;
+    const r = (a, b) => Math.round(a + ((m * 37 + b * 13) % 100) / 100 * (b - a));
+    out.push(
+      { id: uid(), data: j(5), desc: "Salário", cat: "Salário", valor: 4200 },
+      { id: uid(), data: j(8), desc: "Aluguel", cat: "Moradia", valor: -1350 },
+      { id: uid(), data: j(10), desc: "Supermercado", cat: "Mercado", valor: -r(520, 760) },
+      { id: uid(), data: j(12), desc: "Conta de luz", cat: "Contas", valor: -r(140, 210) },
+      { id: uid(), data: j(14), desc: "Cartão transporte", cat: "Transporte", valor: -r(180, 240) },
+      { id: uid(), data: j(18), desc: "Cinema", cat: "Lazer", valor: -r(60, 160) },
+      { id: uid(), data: j(21), desc: "Projeto landing page", cat: "Freelance", valor: m % 2 ? 0 : 900 },
+      { id: uid(), data: j(24), desc: "Farmácia", cat: "Saúde", valor: -r(40, 120) },
+    );
+  }
+  return out.filter((t) => t.valor !== 0 && t.data <= today());
+});
+let cur = today().slice(0, 7), tab = "hist";
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+const nomeMes = (ym, f = "long") => new Date(ym + "-15T12:00").toLocaleDateString("pt-BR", { month: f, year: f === "long" ? "numeric" : undefined }).replace(".", "");
+const doMes = (ym) => db.get().filter((t) => t.data.startsWith(ym));
+const shift = (ym, n) => { const d = new Date(ym + "-15T12:00"); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 7); };
+
+function render() {
+  $("#mes").textContent = cap(nomeMes(cur));
+  $("#next").disabled = cur >= today().slice(0, 7);
+  const ts = doMes(cur), ent = ts.filter((t) => t.valor > 0).reduce((s, t) => s + t.valor, 0), sai = -ts.filter((t) => t.valor < 0).reduce((s, t) => s + t.valor, 0);
+  $("#sum").innerHTML ||= ["Entradas", "Saídas", "Saldo"].map((l, i) => `<div class="card stat in-up" style="--i:${i + 2}"><span class="mono">${l}</span><b data-k="${i}">R$ 0,00</b></div>`).join("");
+  countUp($('[data-k="0"]'), ent, brl); countUp($('[data-k="1"]'), sai, brl); countUp($('[data-k="2"]'), ent - sai, brl);
+  $('[data-k="2"]').className = ent - sai >= 0 ? "pos" : "neg";
+  tab === "hist" ? hist(ts) : rel(ts, sai);
+}
+
+function hist(ts) {
+  const dias = [...new Set(ts.map((t) => t.data))].sort().reverse();
+  $("#view").innerHTML = dias.map((d) => `<div class="dayh">${cap(new Date(d + "T12:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }))}</div>` +
+    ts.filter((t) => t.data === d).map((t, i) => `<div class="tx in-up" style="--i:${i}"><span class="ic">${CATS[t.cat] || "•"}</span><div><b style="font-size:14px">${esc(t.desc)}</b><div class="muted" style="font-size:12px">${t.cat}</div></div>
+      <b class="${t.valor > 0 ? "pos" : ""}">${t.valor > 0 ? "+" : "−"} ${brl(Math.abs(t.valor))}</b><button class="icon" data-del="${t.id}" aria-label="Excluir">✕</button></div>`).join("")).join("")
+    || `<div class="empty"><b>Sem lançamentos</b>Nada registrado neste mês.</div>`;
+}
+
+function rel(ts, sai) {
+  const meses = [...Array(6)].map((_, i) => shift(cur, i - 5));
+  const serie = meses.map((m) => { const t = doMes(m); return [t.filter((x) => x.valor > 0).reduce((s, x) => s + x.valor, 0), -t.filter((x) => x.valor < 0).reduce((s, x) => s + x.valor, 0)]; });
+  const max = Math.max(1, ...serie.flat());
+  const cats = Object.entries(ts.filter((t) => t.valor < 0).reduce((a, t) => ((a[t.cat] = (a[t.cat] || 0) - t.valor), a), {})).sort((a, b) => b[1] - a[1]);
+  $("#view").innerHTML = `<div class="grid g2" style="gap:28px">
+    <div><div class="row between" style="margin-bottom:12px"><h2 style="font-size:16px">Últimos 6 meses</h2><span class="row muted" style="font-size:12px;gap:12px"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--ink)"></i> entradas</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#c4c4c8"></i> saídas</span></span></div>
+      <div class="twobar">${serie.map(([e, s], i) => `<div class="mcol"><div class="pair"><i style="height:${(e / max) * 100}%;background:var(--ink);animation-delay:${i * 60}ms"></i><i style="height:${(s / max) * 100}%;background:#c4c4c8;animation-delay:${i * 60 + 30}ms"></i></div><small>${nomeMes(meses[i], "short")}</small></div>`).join("")}</div></div>
+    <div><h2 style="font-size:16px;margin-bottom:12px">Para onde foi o dinheiro</h2><div class="cats">${cats.map(([c, v], i) => `<div class="in-up" style="--i:${i}"><div class="row between" style="font-size:14px;margin-bottom:6px"><span>${CATS[c]} ${c}</span><span><b>${brl(v)}</b> <span class="muted">${num((v / sai) * 100)}%</span></span></div><div class="bar"><i style="--w:${(v / cats[0][1]) * 100}%"></i></div></div>`).join("") || `<p class="muted">Sem saídas neste mês.</p>`}</div></div></div>`;
+  requestAnimationFrame(() => $("#view").querySelectorAll(".bar i").forEach((b) => (b.style.width = b.style.getPropertyValue("--w"))));
+}
+
+$("#view").onclick = (e) => { const b = e.target.closest("[data-del]"); if (!b) return; db.set(db.get().filter((t) => t.id !== b.dataset.del)); render(); toast("Lançamento excluído"); };
+$("#prev").onclick = () => { cur = shift(cur, -1); render(); };
+$("#next").onclick = () => { cur = shift(cur, 1); render(); };
+$("#add").onclick = () => sheet("Novo lançamento", `<form class="stack">
+  <div class="seg" id="tipo" style="justify-self:start"><button type="button" data-v="saida" class="on">Saída</button><button type="button" data-v="entrada">Entrada</button></div>
+  <label class="field"><span>Descrição</span><input class="in" name="desc" required></label>
+  <div class="grid g2"><label class="field"><span>Valor</span><input class="in" name="valor" type="number" min="0.01" step="0.01" required></label><label class="field"><span>Data</span><input class="in" name="data" type="date" value="${today()}" max="${today()}" required></label></div>
+  <label class="field"><span>Categoria</span><select class="in" name="cat">${Object.keys(CATS).filter((c) => !ENTRADAS.includes(c)).map((c) => `<option>${c}</option>`).join("")}</select></label>
+  <button class="btn">Salvar</button></form>`, (el, close) => {
+    let tipo = "saida";
+    seg($("#tipo", el), (v) => { tipo = v; $("[name=cat]", el).innerHTML = Object.keys(CATS).filter((c) => (v === "entrada") === ENTRADAS.includes(c)).map((c) => `<option>${c}</option>`).join(""); });
+    $("form", el).onsubmit = (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(e.target)), v = Math.abs(Number(f.valor));
+      db.set([...db.get(), { id: uid(), data: f.data, desc: f.desc.trim(), cat: f.cat, valor: tipo === "entrada" ? v : -v }]);
+      cur = f.data.slice(0, 7); close(); render(); toast("Lançamento salvo");
+    };
+  });
+seg($("#tab"), (v) => { tab = v; render(); });
+render();
+</script>
+</body>
+</html>

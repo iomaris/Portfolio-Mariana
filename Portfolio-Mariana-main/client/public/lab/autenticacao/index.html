@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autenticação · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  body{display:grid;place-items:center;padding:24px 0}
+  .box{width:min(420px,100% - 32px)}
+  .lock{width:54px;height:54px;border-radius:16px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:22px;margin:0 auto 18px;animation:float 4s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-5px)}}
+  .meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+  .meter i{height:4px;border-radius:9px;background:var(--line);transition:background .3s}
+  .meter.s1 i:nth-child(-n+1),.meter.s2 i:nth-child(-n+2),.meter.s3 i:nth-child(-n+3),.meter.s4 i{background:var(--ink)}
+  .pw{position:relative}.pw button{position:absolute;right:6px;top:5px}
+  .shake{animation:shake .4s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .tok{font:12px/1.5 Plex,monospace;word-break:break-all;padding:12px;border-radius:12px;background:var(--soft)}
+  .tok span:nth-child(1){color:var(--ink)}.tok span:nth-child(2){color:var(--muted)}.tok span:nth-child(3){color:#a1a1aa}
+  .perm{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+  .perm:last-child{border:0}
+</style>
+</head>
+<body>
+<main class="box">
+  <header class="row between in-up" style="margin-bottom:16px"><h1 style="font-size:22px;font-weight:900">Autenticação</h1><span class="tag mono" style="display:inline-flex;gap:8px;align-items:center;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface)">Node.js</span></header>
+  <section class="card in-up" style="--i:1;padding:28px" id="app"></section>
+  <p class="muted in-up" style="--i:2;text-align:center;font-size:12px;margin-top:12px">Conta de teste: <b>admin@demo.com</b> · <b>Demo@1234</b></p>
+</main>
+
+<script type="module">
+import { $, esc, store, toast, seg } from "../_ui/ui.js";
+
+// No navegador a senha vira hash PBKDF2; no back-end em Node a senha é guardada com bcrypt.
+const enc = new TextEncoder();
+async function hash(pw, salt) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(salt), iterations: 100000, hash: "SHA-256" }, key, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
+}
+const b64u = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+
+const users = store("auth-users", []);
+const session = store("auth-session", null);
+let tentativas = 0, bloqueadoAte = 0;
+
+if (!users.get().length) hash("Demo@1234", "admin@demo.com").then((h) => users.set([{ nome: "Admin", email: "admin@demo.com", hash: h, role: "admin" }]));
+
+const forca = (p) => [p.length >= 8, /[A-Z]/.test(p) && /[a-z]/.test(p), /\d/.test(p), /[^A-Za-z0-9]/.test(p)].filter(Boolean).length;
+const PERMS = { admin: ["Ver painel", "Editar conteúdo", "Gerenciar usuários", "Ver relatórios"], user: ["Ver painel", "Editar conteúdo"] };
+
+function telaLogin(modo = "entrar") {
+  $("#app").innerHTML = `<div class="lock">🔒</div>
+    <div style="display:flex;justify-content:center;margin-bottom:22px"><div class="seg" id="modo"><button data-v="entrar" class="${modo === "entrar" ? "on" : ""}">Entrar</button><button data-v="criar" class="${modo === "criar" ? "on" : ""}">Criar conta</button></div></div>
+    <form class="stack" novalidate>
+      ${modo === "criar" ? `<label class="field"><span>Nome</span><input class="in" name="nome" autocomplete="name" required></label>` : ""}
+      <label class="field"><span>E-mail</span><input class="in" name="email" type="email" autocomplete="email" required></label>
+      <label class="field"><span>Senha</span><div class="pw"><input class="in" name="senha" type="password" autocomplete="${modo === "criar" ? "new-password" : "current-password"}" required><button type="button" class="icon" data-eye aria-label="Mostrar senha">👁</button></div>
+        ${modo === "criar" ? `<div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><small class="muted" id="dica">8+ caracteres, maiúscula, número e símbolo.</small>` : ""}</label>
+      <p class="neg" id="err" style="font-size:13px;min-height:18px" role="alert"></p>
+      <button class="btn" style="width:100%">${modo === "criar" ? "Criar conta" : "Entrar"}</button>
+    </form>`;
+  seg($("#modo"), (v) => telaLogin(v));
+  const f = $("form"), err = (m) => { $("#err").textContent = m; f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); };
+  $("[data-eye]").onclick = () => { const i = $("[name=senha]"); i.type = i.type === "password" ? "text" : "password"; };
+  if (modo === "criar") $("[name=senha]").oninput = (e) => ($("#meter").className = "meter s" + forca(e.target.value));
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f)), email = (d.email || "").trim().toLowerCase();
+    if (Date.now() < bloqueadoAte) return err(`Muitas tentativas. Tente em ${Math.ceil((bloqueadoAte - Date.now()) / 1000)} s.`);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("E-mail inválido.");
+    if (modo === "criar") {
+      if (!d.nome?.trim()) return err("Informe seu nome.");
+      if (forca(d.senha) < 4) return err("Senha fraca: use 8+ caracteres, maiúscula, número e símbolo.");
+      if (users.get().some((u) => u.email === email)) return err("Esse e-mail já tem conta.");
+      users.set([...users.get(), { nome: d.nome.trim(), email, hash: await hash(d.senha, email), role: "user" }]);
+      toast("Conta criada"); return entrar(email);
+    }
+    const u = users.get().find((x) => x.email === email);
+    if (!u || u.hash !== (await hash(d.senha || "", email))) {
+      if (++tentativas >= 5) { bloqueadoAte = Date.now() + 30000; tentativas = 0; return err("Muitas tentativas. Aguarde 30 s."); }
+      return err("E-mail ou senha incorretos.");
+    }
+    tentativas = 0; entrar(email);
+  };
+}
+
+function entrar(email) {
+  const u = users.get().find((x) => x.email === email), now = Math.floor(Date.now() / 1000);
+  const payload = { sub: u.email, name: u.nome, role: u.role, iat: now, exp: now + 15 * 60 };
+  session.set({ token: `${b64u({ alg: "HS256", typ: "JWT" })}.${b64u(payload)}.${b64u(Math.random().toString(36)).slice(0, 43)}`, payload });
+  telaLogada();
+}
+
+let timer;
+function telaLogada() {
+  const { token, payload } = session.get(), [a, b, c] = token.split(".");
+  $("#app").innerHTML = `<div class="row" style="margin-bottom:18px"><span class="av" style="width:46px;height:46px;font-size:16px">${esc(payload.name[0])}</span><div><b style="font-size:18px">Olá, ${esc(payload.name)}</b><div class="muted" style="font-size:13px">${esc(payload.sub)} · <span class="chip ${payload.role === "admin" ? "dark" : ""}">${payload.role}</span></div></div></div>
+    <span class="mono muted">Permissões</span>
+    <div style="margin:6px 0 16px">${PERMS.admin.map((p, i) => `<div class="perm in-up" style="--i:${i}"><span>${p}</span><b>${PERMS[payload.role].includes(p) ? "✓" : "—"}</b></div>`).join("")}</div>
+    <div class="row between"><span class="mono muted">Token JWT</span><span class="mono muted" id="exp"></span></div>
+    <div class="tok" style="margin:6px 0 18px"><span>${a}</span>.<span>${b}</span>.<span>${c}</span></div>
+    <button class="btn ghost" id="sair" style="width:100%">Sair</button>`;
+  const tick = () => {
+    const s = payload.exp - Math.floor(Date.now() / 1000);
+    if (s <= 0) return sair("Sessão expirada");
+    $("#exp").textContent = `expira em ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  clearInterval(timer); timer = setInterval(tick, 1000); tick();
+  $("#sair").onclick = () => sair("Você saiu");
+}
+function sair(msg) { clearInterval(timer); session.set(null); telaLogin(); toast(msg); }
+
+session.get() && session.get().payload.exp > Date.now() / 1000 ? telaLogada() : telaLogin();
+</script>
+</body>
+</html>

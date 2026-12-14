@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Download, Linkedin } from "lucide-react";
 import Badge from "@/components/Badge";
+import Lab from "@/components/Lab";
 import { SquareCode } from "lucide-react";
 import {
   siDocker, siFigma, siFirebase, siGit, siGithub, siHtml5, siCss, siJavascript, siLinux, siMysql,
@@ -14,6 +15,7 @@ const CV = "curriculo-mariana-cardoso.pdf";
 const nav = [
   ["sobre", "Sobre"],
   ["projetos", "Projetos"],
+  ["laboratorio", "Laboratório"],
   ["experiencia", "Experiência"],
   ["documentos", "Documentos"],
   ["contato", "Contato"],
@@ -643,6 +645,9 @@ export default function Home() {
           </ol>
         </div>
       </section>
+
+      {/* LABORATÓRIO: 15 projetos, cada um com back-end numa linguagem */}
+      <Lab />
 
       {/* FERRAMENTAS */}
       <section id="ferramentas" className="bg-card py-24 md:py-32">

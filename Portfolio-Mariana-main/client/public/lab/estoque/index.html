@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estoque · Mariana Cardoso</title>
+<link rel="stylesheet" href="../_ui/ui.css">
+<style>
+  .lvl{width:90px}
+  .mov{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .mov:last-child{border:0}
+  .dot{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:900;background:var(--soft)}
+  .dot.in{background:var(--ink);color:var(--bg)}
+  .layout{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) 300px;margin-top:14px}
+  @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top in-up">
+    <h1>Estoque</h1>
+    <span class="tag mono"><i></i>Go</span>
+  </header>
+
+  <section class="grid g3" id="stats"></section>
+
+  <div class="layout">
+    <section class="card in-up" style="--i:4">
+      <div class="row between" style="margin-bottom:12px">
+        <div class="seg" id="filtro"><button data-v="todos" class="on">Todos</button><button data-v="baixo">Abaixo do mínimo</button></div>
+        <button class="btn" id="add">+ Produto</button>
+      </div>
+      <div class="scroll"><table class="table">
+        <thead><tr><th class="mono">Produto</th><th class="mono">Qtd.</th><th class="mono hide-sm">Nível</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </section>
+    <aside class="card in-up" style="--i:5">
+      <h2 style="font-size:16px;margin-bottom:6px">Movimentações</h2>
+      <div id="movs"></div>
+    </aside>
+  </div>
+</main>
+
+<script type="module">
+import { $, esc, uid, store, toast, sheet, seg, brl, num, countUp } from "../_ui/ui.js";
+
+const db = store("estoque", () => {
+  const p = [["Teclado mecânico", "TEC-01", 18, 10, 289.9], ["Mouse sem fio", "MOU-02", 6, 12, 99.9], ["Monitor 24\"", "MON-03", 9, 5, 949], ["Cabo HDMI 2m", "CAB-04", 3, 15, 29.9], ["Headset", "HEA-05", 22, 8, 199.9], ["Webcam HD", "WEB-06", 11, 6, 239]]
+    .map(([nome, sku, qtd, min, preco]) => ({ id: uid(), nome, sku, qtd, min, preco }));
+  return { produtos: p, movs: [{ id: uid(), pid: p[1].id, tipo: "saida", qtd: 4, quando: Date.now() - 36e5 }, { id: uid(), pid: p[0].id, tipo: "entrada", qtd: 10, quando: Date.now() - 864e5 }] };
+});
+let filtro = "todos";
+
+function render() {
+  const { produtos, movs } = db.get();
+  const baixo = produtos.filter((p) => p.qtd < p.min);
+  $("#stats").innerHTML ||= ["Itens em estoque", "Valor em estoque", "Abaixo do mínimo"].map((l, i) => `<div class="card stat in-up" style="--i:${i + 1}"><span class="mono">${l}</span><b data-k="${i}">0</b></div>`).join("");
+  countUp($('[data-k="0"]'), produtos.reduce((s, p) => s + p.qtd, 0));
+  countUp($('[data-k="1"]'), produtos.reduce((s, p) => s + p.qtd * p.preco, 0), brl);
+  countUp($('[data-k="2"]'), baixo.length);
+  const list = filtro === "baixo" ? baixo : produtos;
+  $("#rows").innerHTML = list.map((p, i) => {
+    const pct = Math.min(100, (p.qtd / (p.min * 2)) * 100);
+    return `<tr class="in-up" style="--i:${i}" data-id="${p.id}">
+      <td><b>${esc(p.nome)}</b><div class="muted mono" style="font-size:10px;margin-top:2px">${esc(p.sku)} · ${brl(p.preco)}</div></td>
+      <td><b style="font-size:18px">${p.qtd}</b> ${p.qtd < p.min ? `<span class="chip dark" style="margin-left:6px">mín. ${p.min}</span>` : ""}</td>
+      <td class="hide-sm"><div class="bar lvl"><i style="--w:${pct}%;${p.qtd < p.min ? "" : "background:#8f8f96"}"></i></div></td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn sm ghost" data-mov="saida">− Saída</button> <button class="btn sm" data-mov="entrada">+ Entrada</button></td></tr>`;
+  }).join("") || `<tr><td colspan="4"><div class="empty"><b>Tudo em ordem</b>Nenhum produto abaixo do mínimo.</div></td></tr>`;
+  const P = Object.fromEntries(produtos.map((p) => [p.id, p]));
+  $("#movs").innerHTML = [...movs].sort((a, b) => b.quando - a.quando).slice(0, 8).map((m, i) => `<div class="mov in-up" style="--i:${i}">
+    <span class="dot ${m.tipo === "entrada" ? "in" : ""}">${m.tipo === "entrada" ? "+" : "−"}</span>
+    <span><b style="font-size:14px">${esc(P[m.pid]?.nome ?? "Removido")}</b><div class="muted" style="font-size:12px">${new Date(m.quando).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</div></span>
+    <b>${m.tipo === "entrada" ? "+" : "−"}${m.qtd}</b></div>`).join("") || `<p class="muted">Sem movimentações.</p>`;
+}
+
+function movimentar(p, tipo) {
+  sheet(tipo === "entrada" ? "Entrada" : "Saída", `<p style="margin-bottom:14px"><b>${esc(p.nome)}</b> <span class="muted">· ${p.qtd} em estoque</span></p>
+    <form class="stack"><label class="field"><span>Quantidade</span><input class="in" name="qtd" type="number" min="1" ${tipo === "saida" ? `max="${p.qtd}"` : ""} value="1" required></label>
+    <p class="neg" id="err" style="font-size:13px;min-height:18px"></p><button class="btn">Confirmar</button></form>`, (el, close) => {
+    $("form", el).onsubmit = (e) => {
+      e.preventDefault();
+      const q = Math.floor(Number(new FormData(e.target).get("qtd")));
+      if (!(q > 0)) return ($("#err", el).textContent = "Quantidade inválida.");
+      if (tipo === "saida" && q > p.qtd) return ($("#err", el).textContent = `Só há ${p.qtd} em estoque.`);
+      const s = db.get();
+      db.set({ produtos: s.produtos.map((x) => (x.id === p.id ? { ...x, qtd: x.qtd + (tipo === "entrada" ? q : -q) } : x)), movs: [...s.movs, { id: uid(), pid: p.id, tipo, qtd: q, quando: Date.now() }] });
+      close(); render(); toast(`${tipo === "entrada" ? "Entrada" : "Saída"} de ${q} registrada`);
+    };
+  });
+}
+
+$("#rows").onclick = (e) => { const b = e.target.closest("[data-mov]"); if (b) movimentar(db.get().produtos.find((p) => p.id === b.closest("tr").dataset.id), b.dataset.mov); };
+$("#add").onclick = () => sheet("Novo produto", `<form class="stack">
+  <label class="field"><span>Nome</span><input class="in" name="nome" required></label>
+  <div class="grid g2"><label class="field"><span>Código (SKU)</span><input class="in" name="sku" required></label><label class="field"><span>Preço</span><input class="in" name="preco" type="number" min="0" step="0.01" required></label></div>
+  <div class="grid g2"><label class="field"><span>Quantidade</span><input class="in" name="qtd" type="number" min="0" value="0" required></label><label class="field"><span>Estoque mínimo</span><input class="in" name="min" type="number" min="0" value="5" required></label></div>
+  <button class="btn">Cadastrar</button></form>`, (el, close) => ($("form", el).onsubmit = (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    db.set({ ...db.get(), produtos: [...db.get().produtos, { id: uid(), nome: f.nome.trim(), sku: f.sku.trim().toUpperCase(), qtd: Number(f.qtd), min: Number(f.min), preco: Number(f.preco) }] });
+    close(); render(); toast("Produto cadastrado");
+  }));
+seg($("#filtro"), (v) => { filtro = v; render(); });
+render();
+</script>
+</body>
+</html>
