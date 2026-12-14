@@ -150,7 +150,9 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
+// Ferramentas do editor Manus só no modo dev: no build de produção elas embutiam ~360 KB no index.html.
+const devOnly = (p: any) => ({ ...p, apply: "serve" as const });
+const plugins = [react(), tailwindcss(), devOnly(jsxLocPlugin()), devOnly(vitePluginManusRuntime()), devOnly(vitePluginManusDebugCollector())];
 
 export default defineConfig({
   plugins,
